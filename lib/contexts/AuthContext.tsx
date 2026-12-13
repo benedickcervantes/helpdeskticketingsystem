@@ -11,7 +11,15 @@ import {
   type ReactNode,
 } from 'react';
 import { usePathname, useRouter } from 'next/navigation';
-import { api, clearTokens, getAccessToken, getRefreshToken, SESSION_EXPIRED_EVENT, setTokens } from '@/lib/api/client';
+import {
+  api,
+  ApiError,
+  clearTokens,
+  getAccessToken,
+  getRefreshToken,
+  SESSION_EXPIRED_EVENT,
+  setTokens,
+} from '@/lib/api/client';
 import { disconnectSocket, getSocket } from '@/lib/realtime/socketClient';
 import type { AuthSessionUser } from '@/types/auth';
 import type { UserProfile } from '@/types/user';
@@ -62,6 +70,13 @@ const waitMs = (ms: number) =>
     setTimeout(resolve, ms);
   });
 
+function prefersReducedMotion(): boolean {
+  if (typeof window === 'undefined' || typeof window.matchMedia !== 'function') {
+    return false;
+  }
+  return window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+}
+
 function clearSensitiveLocalStorage(): void {
   if (typeof window === 'undefined') return;
   try {
@@ -100,14 +115,35 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const [loaderVariant, setLoaderVariant] = useState<'loading' | 'error' | 'success'>('loading');
   const [loaderErrorMessage, setLoaderErrorMessage] = useState<string | null>(null);
   const [loaderUserName, setLoaderUserName] = useState<string | null>(null);
+  const [loaderLeaving, setLoaderLeaving] = useState(false);
   const logoutClearTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const authFailTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const leaveTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const loginRevealTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const loginRevealStartedRef = useRef(false);
+  const authStartedAtRef = useRef(0);
+  const initialLoadDoneRef = useRef(false);
+  const sessionLoadPromiseRef = useRef<Promise<void> | null>(null);
 
   const clearAuthLoading = useCallback(() => {
     if (authFailTimer.current) {
       clearTimeout(authFailTimer.current);
       authFailTimer.current = null;
     }
+    if (logoutClearTimer.current) {
+      clearTimeout(logoutClearTimer.current);
+      logoutClearTimer.current = null;
+    }
+    if (loginRevealTimerRef.current) {
+      clearTimeout(loginRevealTimerRef.current);
+      loginRevealTimerRef.current = null;
+    }
+    if (leaveTimerRef.current) {
+      clearTimeout(leaveTimerRef.current);
+      leaveTimerRef.current = null;
+    }
+    loginRevealStartedRef.current = false;
+    setLoaderLeaving(false);
     setAuthLoading(false);
     setAuthAction('idle');
     setLoaderRole(null);
@@ -116,6 +152,22 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     setLoaderVariant('loading');
     setLoaderErrorMessage(null);
   }, []);
+
+  const dismissAuthLoadingWithCurtain = useCallback(() => {
+    if (leaveTimerRef.current) {
+      clearTimeout(leaveTimerRef.current);
+      leaveTimerRef.current = null;
+    }
+    if (prefersReducedMotion()) {
+      clearAuthLoading();
+      return;
+    }
+    setLoaderLeaving(true);
+    leaveTimerRef.current = setTimeout(() => {
+      leaveTimerRef.current = null;
+      clearAuthLoading();
+    }, 550);
+  }, [clearAuthLoading]);
 
   const showAuthFailure = useCallback(
     (error: unknown, kind: 'login' | 'signup') => {
@@ -177,32 +229,65 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }, []);
 
   const loadSession = useCallback(async () => {
-    setAuthAction('session');
-    setLoaderVariant('loading');
-    setLoaderErrorMessage(null);
-
-    try {
-      if (!getAccessToken() && !getRefreshToken()) {
-        return;
-      }
-
-      const user = await api.get<UserProfile>('/api/v1/auth/me');
-      if (user) {
-        applySession(user);
-      }
-    } catch {
-      clearTokens();
-      setCurrentUser(null);
-      setUserProfile(null);
-      setLoaderRole(null);
-      setLoaderDepartment(null);
-      setLoaderUserName(null);
-      disconnectSocket();
-    } finally {
-      setLoading(false);
-      setAuthAction('idle');
-      setLoaderVariant('loading');
+    if (sessionLoadPromiseRef.current) {
+      return sessionLoadPromiseRef.current;
     }
+
+    const run = (async () => {
+      const isInitial = !initialLoadDoneRef.current;
+      initialLoadDoneRef.current = true;
+      const hasTokens = Boolean(getAccessToken() || getRefreshToken());
+      const startedAt = Date.now();
+
+      setAuthAction('session');
+      setLoaderVariant('loading');
+      setLoaderErrorMessage(null);
+      setLoaderLeaving(false);
+
+      try {
+        if (!hasTokens) {
+          return;
+        }
+
+        const user = await api.get<UserProfile>('/api/v1/auth/me');
+        if (user) {
+          applySession(user);
+        }
+      } catch (error) {
+        // Only clear stored tokens when the server explicitly rejects the session;
+        // transient network/offline or 5xx errors keep tokens intact.
+        if (
+          error instanceof ApiError &&
+          (error.status === 401 || error.status === 403)
+        ) {
+          clearTokens();
+        }
+        setCurrentUser(null);
+        setUserProfile(null);
+        setLoaderRole(null);
+        setLoaderDepartment(null);
+        setLoaderUserName(null);
+        disconnectSocket();
+      } finally {
+        if (isInitial && hasTokens) {
+          const reduced = prefersReducedMotion();
+          const minMs = reduced ? 0 : 900;
+          await waitMs(Math.max(0, minMs - (Date.now() - startedAt)));
+          if (!reduced) {
+            setLoaderLeaving(true);
+            await waitMs(550);
+          }
+        }
+        sessionLoadPromiseRef.current = null;
+        setLoading(false);
+        setAuthAction('idle');
+        setLoaderVariant('loading');
+        setLoaderLeaving(false);
+      }
+    })();
+
+    sessionLoadPromiseRef.current = run;
+    return run;
   }, [applySession]);
 
   const requestRegisterOtp = async (input: {
@@ -318,6 +403,25 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   };
 
   const signin = async (email: string, password: string) => {
+    if (authFailTimer.current) {
+      clearTimeout(authFailTimer.current);
+      authFailTimer.current = null;
+    }
+    if (logoutClearTimer.current) {
+      clearTimeout(logoutClearTimer.current);
+      logoutClearTimer.current = null;
+    }
+    if (loginRevealTimerRef.current) {
+      clearTimeout(loginRevealTimerRef.current);
+      loginRevealTimerRef.current = null;
+    }
+    if (leaveTimerRef.current) {
+      clearTimeout(leaveTimerRef.current);
+      leaveTimerRef.current = null;
+    }
+    loginRevealStartedRef.current = false;
+    authStartedAtRef.current = Date.now();
+    setLoaderLeaving(false);
     setLoaderVariant('loading');
     setLoaderErrorMessage(null);
     setAuthAction('login');
@@ -343,6 +447,15 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       clearTimeout(logoutClearTimer.current);
       logoutClearTimer.current = null;
     }
+    if (leaveTimerRef.current) {
+      clearTimeout(leaveTimerRef.current);
+      leaveTimerRef.current = null;
+    }
+    if (loginRevealTimerRef.current) {
+      clearTimeout(loginRevealTimerRef.current);
+      loginRevealTimerRef.current = null;
+    }
+    loginRevealStartedRef.current = false;
 
     const roleSnapshot =
       userProfile?.role || currentUser?.role || loaderRole || null;
@@ -350,6 +463,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     const nameSnapshot = userProfile?.name || loaderUserName || null;
     const startedAt = Date.now();
 
+    setLoaderLeaving(false);
     setLoaderVariant('loading');
     setLoaderErrorMessage(null);
     setLoaderRole(roleSnapshot ? String(roleSnapshot).toLowerCase() : null);
@@ -371,15 +485,17 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       setUserProfile(null);
       router.replace('/');
     } finally {
+      const reduced = prefersReducedMotion();
+      const minLoadingMs = reduced ? 200 : 1250;
       const elapsed = Date.now() - startedAt;
-      await waitMs(Math.max(0, 200 - elapsed));
+      await waitMs(Math.max(0, minLoadingMs - elapsed));
 
       setLoaderVariant('success');
 
       logoutClearTimer.current = setTimeout(() => {
-        clearAuthLoading();
         logoutClearTimer.current = null;
-      }, 250);
+        dismissAuthLoadingWithCurtain();
+      }, reduced ? 250 : 850);
     }
   };
 
@@ -402,7 +518,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     return () => window.removeEventListener(SESSION_EXPIRED_EVENT, onSessionExpired);
   }, [router, clearAuthLoading]);
 
-  // Clear login/signup overlay once we leave the auth route
+  // Clear login/signup overlay once we leave the auth route, letting tower & completion state play out
   useEffect(() => {
     if (
       authLoading &&
@@ -410,12 +526,30 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       pathname &&
       !pathname.startsWith('/auth')
     ) {
-      const timer = setTimeout(() => {
-        clearAuthLoading();
-      }, 350);
-      return () => clearTimeout(timer);
+      if (loginRevealStartedRef.current) return;
+      loginRevealStartedRef.current = true;
+      const reduced = prefersReducedMotion();
+
+      if (authAction === 'login') {
+        const minLoadingMs = reduced ? 150 : 1150;
+        const elapsed = Date.now() - authStartedAtRef.current;
+        const remaining = Math.max(0, minLoadingMs - elapsed);
+
+        loginRevealTimerRef.current = setTimeout(() => {
+          setLoaderVariant('success');
+          loginRevealTimerRef.current = setTimeout(() => {
+            loginRevealTimerRef.current = null;
+            dismissAuthLoadingWithCurtain();
+          }, reduced ? 200 : 550);
+        }, remaining);
+      } else {
+        loginRevealTimerRef.current = setTimeout(() => {
+          loginRevealTimerRef.current = null;
+          dismissAuthLoadingWithCurtain();
+        }, reduced ? 150 : 350);
+      }
     }
-  }, [pathname, authLoading, authAction, clearAuthLoading]);
+  }, [pathname, authLoading, authAction, dismissAuthLoadingWithCurtain]);
 
   // Safety: never leave auth transition overlay up indefinitely
   useEffect(() => {
@@ -434,6 +568,12 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       }
       if (authFailTimer.current) {
         clearTimeout(authFailTimer.current);
+      }
+      if (loginRevealTimerRef.current) {
+        clearTimeout(loginRevealTimerRef.current);
+      }
+      if (leaveTimerRef.current) {
+        clearTimeout(leaveTimerRef.current);
       }
     };
   }, []);
@@ -468,6 +608,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
           userName={loaderUserName || userProfile?.name}
           variant={loaderVariant}
           errorMessage={loaderErrorMessage}
+          leaving={loaderLeaving}
         />
       )}
     </AuthContext.Provider>
