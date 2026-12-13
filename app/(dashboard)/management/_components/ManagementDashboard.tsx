@@ -1,10 +1,11 @@
 // @ts-nocheck
 'use client';
 
-import { useState, useEffect, useCallback } from 'react';
+import { useState, useEffect, useCallback, useRef } from 'react';
 import { useSearchParams } from 'next/navigation';
 import dynamic from 'next/dynamic';
 import { api } from '@/lib/api/client';
+import { fetchAnalyticsTickets } from '@/lib/api/tickets';
 import { subscribeTicketEvents, subscribeDepartmentEvents } from '@/lib/realtime/socketClient';
 import { useAuth } from '@/contexts/AuthContext';
 import {
@@ -128,7 +129,8 @@ const ManagementDashboard = () => {
   const loadData = useCallback(async () => {
     try {
       const [ticketsData, feedbackData] = await Promise.all([
-        api.get('/api/v1/tickets'),
+        // Slim rows (no descriptions/attachments), staff only: enough for every chart and report.
+        fetchAnalyticsTickets(),
         api.get('/api/v1/feedback'),
       ]);
       let usersData = [];
@@ -151,12 +153,22 @@ const ManagementDashboard = () => {
     }
   }, [userProfile]);
 
+  const refreshTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+
   useEffect(() => {
     loadData();
-    const unsubTickets = subscribeTicketEvents(() => loadData(), () => loadData());
+    const scheduleRefresh = () => {
+      if (refreshTimerRef.current) clearTimeout(refreshTimerRef.current);
+      refreshTimerRef.current = setTimeout(() => {
+        refreshTimerRef.current = null;
+        void loadData();
+      }, 300);
+    };
+    const unsubTickets = subscribeTicketEvents(scheduleRefresh, scheduleRefresh);
     // When departments are renamed/added/removed, refresh users so By Team stays in sync
-    const unsubDepartments = subscribeDepartmentEvents(() => loadData());
+    const unsubDepartments = subscribeDepartmentEvents(scheduleRefresh);
     return () => {
+      if (refreshTimerRef.current) clearTimeout(refreshTimerRef.current);
       unsubTickets();
       unsubDepartments();
     };
@@ -255,7 +267,7 @@ const ManagementDashboard = () => {
   };
 
   return (
-    <div className="min-h-screen bg-app-gradient">
+    <div className="min-h-dvh bg-app-gradient">
       <div className="w-full max-w-7xl mx-auto min-w-0 px-2 sm:px-4 lg:px-6 xl:px-8 overflow-x-hidden">
         {/* Page Title and Description — always visible (shell-first) */}
         <div className="pt-3 sm:pt-6 pb-3 sm:pb-6">

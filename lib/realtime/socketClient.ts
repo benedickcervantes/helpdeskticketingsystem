@@ -1,7 +1,7 @@
 'use client';
 
 import { io, type Socket } from 'socket.io-client';
-import { API_URL, getAccessToken } from '@/lib/api/client';
+import { API_URL, getAccessToken, TOKEN_REFRESHED_EVENT } from '@/lib/api/client';
 import {
   DEPARTMENT_CHANGED_EVENT,
   DESIGNATION_CHANGED_EVENT,
@@ -38,9 +38,27 @@ export type DesignationRealtimeItem = {
 
 let socket: Socket | null = null;
 let publicSocket: Socket | null = null;
+let tokenListenerRegistered = false;
+
+function ensureTokenRefreshListener(): void {
+  if (typeof window === 'undefined' || tokenListenerRegistered) return;
+  tokenListenerRegistered = true;
+  window.addEventListener(TOKEN_REFRESHED_EVENT, (event: Event) => {
+    const token = (event as CustomEvent<{ accessToken?: string }>).detail?.accessToken;
+    if (!token || !socket) return;
+    socket.auth = { token };
+    if (socket.connected) {
+      socket.disconnect().connect();
+    } else if (socket.disconnected) {
+      socket.connect();
+    }
+  });
+}
 
 export function getSocket(): Socket | null {
   if (typeof window === 'undefined') return null;
+
+  ensureTokenRefreshListener();
 
   const token = getAccessToken();
   if (!token) {
@@ -51,7 +69,13 @@ export function getSocket(): Socket | null {
     return null;
   }
 
-  if (socket?.connected) return socket;
+  if (socket) {
+    socket.auth = { token };
+    if (socket.disconnected) {
+      socket.connect();
+    }
+    return socket;
+  }
 
   socket = io(`${API_URL}/realtime`, {
     auth: { token },
@@ -65,7 +89,12 @@ export function getSocket(): Socket | null {
 export function getPublicSocket(): Socket | null {
   if (typeof window === 'undefined') return null;
 
-  if (publicSocket?.connected) return publicSocket;
+  if (publicSocket) {
+    if (publicSocket.disconnected) {
+      publicSocket.connect();
+    }
+    return publicSocket;
+  }
 
   publicSocket = io(`${API_URL}/realtime`, {
     transports: ['websocket', 'polling'],

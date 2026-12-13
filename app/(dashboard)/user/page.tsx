@@ -30,7 +30,15 @@ export default function UserPage() {
 
   if (!mounted || loading || authLoading || !currentUser) {
     return (
-      <div className="min-h-screen bg-gradient-to-br from-gray-900 via-gray-800 to-gray-900 py-8">
+      <div className="min-h-dvh bg-app-gradient py-8">
+        <DashboardPageSkeleton tabCount={3} content="tickets" />
+      </div>
+    );
+  }
+
+  if (userProfile?.role === 'admin' || userProfile?.role === 'manager') {
+    return (
+      <div className="min-h-dvh bg-app-gradient py-8">
         <DashboardPageSkeleton tabCount={3} content="tickets" />
       </div>
     );
@@ -39,7 +47,7 @@ export default function UserPage() {
   return (
     <Suspense
       fallback={
-        <div className="min-h-screen bg-gradient-to-br from-gray-900 via-gray-800 to-gray-900 py-8">
+        <div className="min-h-dvh bg-app-gradient py-8">
           <DashboardPageSkeleton tabCount={3} content="tickets" />
         </div>
       }

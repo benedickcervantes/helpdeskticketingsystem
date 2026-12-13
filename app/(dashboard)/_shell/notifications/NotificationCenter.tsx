@@ -2,7 +2,7 @@
 'use client';
 
 
-import { useState, useEffect } from 'react';
+import { useCallback, useState, useEffect } from 'react';
 import { useRouter } from 'next/navigation';
 import { useAuth } from '@/contexts/AuthContext';
 import { getAdminNotifications, getUserNotifications, markNotificationAsRead, markAllNotificationsAsRead } from '@/lib/utils/notifications';
@@ -59,6 +59,15 @@ const NotificationCenter = ({ isOpen, onClose }) => {
     return () => window.clearTimeout(timer);
   }, [isOpen]);
 
+  const handleCloseNotificationCenter = useCallback(() => {
+    setShowFeedbackForm(false);
+    setSelectedTicket(null);
+    setNotificationCenterVisible(true);
+    setIsTransitioning(false);
+    setClickedNotification(null);
+    onClose();
+  }, [onClose]);
+
   // Close on Escape
   useEffect(() => {
     if (!isOpen) return;
@@ -67,7 +76,7 @@ const NotificationCenter = ({ isOpen, onClose }) => {
     };
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
-  }, [isOpen]);
+  }, [isOpen, handleCloseNotificationCenter]);
 
   useEffect(() => {
     if (!currentUser || !isOpen) {
@@ -179,15 +188,6 @@ const NotificationCenter = ({ isOpen, onClose }) => {
     setNotificationCenterVisible(true);
   };
 
-  const handleCloseNotificationCenter = () => {
-    setShowFeedbackForm(false);
-    setSelectedTicket(null);
-    setNotificationCenterVisible(true);
-    setIsTransitioning(false);
-    setClickedNotification(null);
-    onClose();
-  };
-
   const formatTimeAgo = (timestamp) => {
     if (!timestamp) return 'Just now';
     
@@ -291,7 +291,7 @@ const NotificationCenter = ({ isOpen, onClose }) => {
           role="dialog"
           aria-modal="true"
           aria-label={isStaffRole(userProfile?.role) ? 'Staff Notifications' : 'Your Notifications'}
-          className={`relative bg-app-panel border border-app rounded-2xl shadow-2xl w-full max-w-md sm:max-w-lg lg:max-w-2xl max-h-[90vh] flex flex-col overflow-hidden transition-all duration-300 ease-out ${
+          className={`relative bg-app-panel border border-app rounded-2xl shadow-2xl w-full max-w-md sm:max-w-lg lg:max-w-2xl max-h-[90dvh] flex flex-col overflow-hidden transition-all duration-300 ease-out ${
             isVisible && notificationCenterVisible
               ? 'opacity-100 scale-100 translate-y-0'
               : 'opacity-0 scale-95 translate-y-4'

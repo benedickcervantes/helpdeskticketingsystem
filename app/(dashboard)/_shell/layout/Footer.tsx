@@ -295,6 +295,12 @@ const Footer = () => {
       description: 'Back to the landing page',
     },
     {
+      href: '/#support-scope',
+      icon: ICON.steps,
+      title: 'What we support',
+      description: 'Hardware, software, network & more',
+    },
+    {
       href: '/#ask-it',
       icon: ICON.ask,
       title: 'Ask IT',
@@ -479,7 +485,7 @@ const Footer = () => {
             role="dialog"
             aria-modal="true"
             aria-labelledby="footer-modal-title"
-            className="bg-gray-900 rounded-t-2xl sm:rounded-2xl border border-gray-700 w-full sm:max-w-2xl max-h-[90vh] sm:max-h-[85vh] overflow-hidden shadow-2xl"
+            className="bg-gray-900 rounded-t-2xl sm:rounded-2xl border border-gray-700 w-full sm:max-w-2xl max-h-[90dvh] sm:max-h-[85dvh] overflow-hidden shadow-2xl"
             onClick={(e) => e.stopPropagation()}
           >
             <div className="flex items-center justify-between px-5 py-4 border-b border-gray-800">
@@ -497,7 +503,7 @@ const Footer = () => {
                 </svg>
               </button>
             </div>
-            <div className="px-5 py-4 overflow-y-auto max-h-[calc(85vh-8rem)]">
+            <div className="px-5 py-4 overflow-y-auto max-h-[calc(85dvh-8rem)]">
               <pre className="whitespace-pre-wrap text-sm text-gray-300 leading-relaxed font-sans">
                 {modal.body}
               </pre>

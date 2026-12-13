@@ -1,7 +1,7 @@
 // @ts-nocheck
 'use client';
 
-import { useState, useEffect } from 'react';
+import { useEffect } from 'react';
 import { useAuth } from '@/contexts/AuthContext';
 import { useTheme } from '@/contexts/ThemeContext';
 import { usePathname } from 'next/navigation';
@@ -59,9 +59,16 @@ function AppShellContent({ children }) {
 
   if (!currentUser || isLandingPage) {
     return (
-      <div className="min-h-screen bg-app-gradient text-app app-shell" style={shellStyle}>
+      <div className="min-h-dvh bg-app-gradient text-app app-shell" style={shellStyle}>
+        <a
+          href="#main-content"
+          className="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-[120] focus:rounded-lg focus:bg-app-primary focus:px-4 focus:py-2 focus:text-sm focus:font-semibold focus:text-app-on-primary focus:shadow-lg"
+        >
+          Skip to main content
+        </a>
         <Header />
         <main
+          id="main-content"
           className={`overflow-x-clip ${
             isLandingPage ? 'pt-12 sm:pt-14 pb-0' : 'pt-0 lg:pt-14 pb-6'
           }`}
@@ -73,10 +80,16 @@ function AppShellContent({ children }) {
   }
 
   return (
-    <div className="min-h-screen bg-app-gradient text-app app-shell" style={shellStyle}>
+    <div className="min-h-dvh bg-app-gradient text-app app-shell" style={shellStyle}>
+      <a
+        href="#main-content"
+        className="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-[120] focus:rounded-lg focus:bg-app-primary focus:px-4 focus:py-2 focus:text-sm focus:font-semibold focus:text-app-on-primary focus:shadow-lg"
+      >
+        Skip to main content
+      </a>
       <Header />
 
-      <div className="flex pt-0 lg:pt-14 min-h-[calc(100vh-3rem)] sm:min-h-[calc(100vh-3.5rem)]">
+      <div className="flex pt-0 lg:pt-14 min-h-[calc(100dvh-3rem)] sm:min-h-[calc(100dvh-3.5rem)]">
         {shouldShowSidebar && (
           <Sidebar
             isMobileOpen={isSidebarOpen}
@@ -85,6 +98,7 @@ function AppShellContent({ children }) {
         )}
 
         <main
+          id="main-content"
           className={`flex-1 min-w-0 pb-6 overflow-x-clip transition-all duration-300 ease-in-out ${sidebarMainOffset}`}
         >
           {children}
@@ -107,14 +121,6 @@ function AppShellContent({ children }) {
 }
 
 const AppShell = ({ children }) => {
-  const [mounted, setMounted] = useState(false);
-
-  useEffect(() => {
-    setMounted(true);
-  }, []);
-
-  if (!mounted) return null;
-
   return (
     <ShellProvider>
       <AppShellContent>{children}</AppShellContent>

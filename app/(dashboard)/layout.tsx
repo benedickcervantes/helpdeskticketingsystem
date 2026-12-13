@@ -6,7 +6,7 @@ import Footer from '@/shell/layout/Footer';
 
 export default function DashboardLayout({ children }: { children: ReactNode }) {
   return (
-    <div className="min-h-screen flex flex-col">
+    <div className="min-h-dvh flex flex-col">
       <div className="flex-1">
         <AppShell>{children}</AppShell>
       </div>

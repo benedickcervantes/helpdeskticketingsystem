@@ -1,6 +1,6 @@
 export default function AuthLayout({ children }: { children: React.ReactNode }) {
   return (
-    <div className="min-h-screen bg-gray-950 text-white relative overflow-x-hidden">
+    <div className="min-h-dvh bg-gray-950 text-white relative overflow-x-hidden">
       <div className="absolute inset-0 pointer-events-none" aria-hidden>
         <div className="absolute inset-0 bg-gradient-to-b from-emerald-950/45 via-gray-950 to-gray-950" />
         <div

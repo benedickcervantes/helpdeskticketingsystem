@@ -7,7 +7,6 @@ import { FpdcLogo } from '@/lib/ui/FpdcLogo';
 import { usePathname, useSearchParams } from 'next/navigation';
 import { useAuth } from '@/contexts/AuthContext';
 import { useShell } from '@/contexts/ShellContext';
-import NotificationCenter from '@/shell/notifications/NotificationCenter';
 import { NavSkeletonStrip } from '@/lib/ui/DashboardSkeletons';
 
 const roleLabel = (role) => {
@@ -18,7 +17,7 @@ const roleLabel = (role) => {
 
 const roleBadgeClass = (role) => {
   if (role === 'admin') return 'bg-app-primary-soft text-app-primary border-app-primary/30';
-  if (role === 'manager') return 'bg-amber-500/15 text-amber-700 border-amber-500/30';
+  if (role === 'manager') return 'bg-amber-500/15 text-status-progress border-amber-500/30';
   return 'bg-app-surface-2 text-app-soft border-app';
 };
 
@@ -117,7 +116,6 @@ const Sidebar = ({ isMobileOpen, onMobileClose }) => {
   const { currentUser, userProfile, logout } = useAuth();
   const { isSidebarCollapsed, toggleSidebarCollapsed } = useShell();
   const [mounted, setMounted] = useState(false);
-  const [showNotifications, setShowNotifications] = useState(false);
   const pathname = usePathname();
 
   const showCollapsed = isSidebarCollapsed && !isMobileOpen;
@@ -130,7 +128,7 @@ const Sidebar = ({ isMobileOpen, onMobileClose }) => {
     if (onMobileClose) {
       onMobileClose();
     }
-  }, [pathname]);
+  }, [pathname, onMobileClose]);
 
   const handleLogout = async () => {
     try {
@@ -312,7 +310,7 @@ const Sidebar = ({ isMobileOpen, onMobileClose }) => {
             <div className="flex min-w-0 items-center gap-3">
               <Link
                 href="/"
-                className="flex min-w-0 items-center gap-3 group"
+                className="flex min-w-0 items-center gap-3 group lg:hidden"
                 onClick={onMobileClose}
               >
                 <FpdcLogo
@@ -324,16 +322,12 @@ const Sidebar = ({ isMobileOpen, onMobileClose }) => {
                   <p className="truncate text-[11px] text-app-muted">Enterprise IT Support</p>
                 </div>
               </Link>
+              <span className="hidden lg:block text-[11px] font-semibold uppercase tracking-[0.14em] text-app-muted">
+                Navigation
+              </span>
             </div>
           ) : (
-            <Link
-              href="/"
-              className="flex items-center justify-center rounded-xl p-1 transition-transform duration-200 hover:scale-105"
-              onClick={onMobileClose}
-              title="FPDC Helpdesk"
-            >
-              <FpdcLogo size="sm" />
-            </Link>
+            <span className="hidden lg:block h-1.5 w-1.5 rounded-full bg-app-primary/60" aria-hidden="true" />
           )}
 
           <div className={`flex items-center gap-1 ${showCollapsed ? 'hidden' : ''}`}>
@@ -467,11 +461,6 @@ const Sidebar = ({ isMobileOpen, onMobileClose }) => {
           </div>
         )}
       </aside>
-
-      <NotificationCenter
-        isOpen={showNotifications}
-        onClose={() => setShowNotifications(false)}
-      />
     </>
   );
 };

@@ -115,6 +115,11 @@ export default function TicketConversation({
   const [error, setError] = useState('');
   const [serverDenied, setServerDenied] = useState(false);
   const [body, setBody] = useState('');
+  const [isInternal, setIsInternal] = useState(false);
+  const [isTouchDevice, setIsTouchDevice] = useState(false);
+  useEffect(() => {
+    setIsTouchDevice(window.matchMedia('(pointer: coarse)').matches);
+  }, []);
   const [attachmentFiles, setAttachmentFiles] = useState([]);
   const [attachmentPreviews, setAttachmentPreviews] = useState([]);
   const [attachmentError, setAttachmentError] = useState('');
@@ -134,6 +139,7 @@ export default function TicketConversation({
     setDraft(null);
     setSummaryError('');
     setDraftError('');
+    setIsInternal(false);
   }, [ticketId]);
 
   const isStaff = isStaffRole(currentUserRole);
@@ -329,12 +335,14 @@ export default function TicketConversation({
         ticketId,
         trimmed,
         attachmentFiles,
+        { isInternal: isStaff && isInternal },
       );
       setMessages((prev) => {
         if (prev.some((m) => m.id === newMessage.id)) return prev;
         return [...prev, { ...newMessage, seen: false }];
       });
       setBody('');
+      setIsInternal(false);
       resetAttachments();
       setTimeout(scrollToBottom, 100);
     } catch (err) {
@@ -379,6 +387,8 @@ export default function TicketConversation({
   };
 
   const handleKeyDown = (e) => {
+    // Phones have no Shift key and Enter should start a new line there; use the Send button.
+    if (isTouchDevice) return;
     if (e.key === 'Enter' && !e.shiftKey) {
       e.preventDefault();
       handleSend();
@@ -535,6 +545,7 @@ export default function TicketConversation({
           messages.map((message) => {
             const isOwn = message.author?.id === currentUserId;
             const authorIsStaff = isStaffRole(message.author?.role);
+            const internal = Boolean(message.isInternal);
 
             return (
               <div
@@ -551,10 +562,16 @@ export default function TicketConversation({
                     <span className="text-xs sm:text-sm font-medium text-app-soft">
                       {message.author?.name || message.author?.email}
                     </span>
-                    {authorIsStaff && (
-                      <span className="text-[10px] uppercase tracking-wide px-1.5 py-0.5 rounded bg-blue-500/20 text-blue-400 border border-blue-500/30">
-                        IT Support
+                    {internal ? (
+                      <span className="text-[10px] uppercase tracking-wide px-1.5 py-0.5 rounded bg-amber-500/20 text-amber-500 border border-amber-500/40">
+                        Internal note
                       </span>
+                    ) : (
+                      authorIsStaff && (
+                        <span className="text-[10px] uppercase tracking-wide px-1.5 py-0.5 rounded bg-blue-500/20 text-blue-400 border border-blue-500/30">
+                          IT Support
+                        </span>
+                      )
                     )}
                     <span className="text-[10px] sm:text-xs text-app-muted">
                       {formatMessageTime(message.createdAt)}
@@ -563,9 +580,11 @@ export default function TicketConversation({
                   {message.body?.trim() && (
                     <div
                       className={`inline-block text-left rounded-lg sm:rounded-xl px-3 py-2 sm:px-4 sm:py-2.5 ${
-                        isOwn
-                          ? 'bg-app-primary-soft border border-app-primary/30 text-app'
-                          : 'bg-app-surface-2/60 border border-app-subtle text-app-soft'
+                        internal
+                          ? 'bg-amber-500/10 border border-dashed border-amber-500/50 text-app'
+                          : isOwn
+                            ? 'bg-app-primary-soft border border-app-primary/30 text-app'
+                            : 'bg-app-surface-2/60 border border-app-subtle text-app-soft'
                       }`}
                     >
                       <p className="text-sm sm:text-base whitespace-pre-wrap break-words">
@@ -601,7 +620,7 @@ export default function TicketConversation({
                       ))}
                     </div>
                   )}
-                  {isOwn && (
+                  {isOwn && !internal && (
                     <div className={`mt-1 ${isOwn ? 'text-right' : ''}`}>
                       <ReadReceipt seen={!!message.seen} />
                     </div>
@@ -650,11 +669,38 @@ export default function TicketConversation({
             value={body}
             onChange={(e) => setBody(e.target.value)}
             onKeyDown={handleKeyDown}
-            placeholder="Type your message… (Enter to send, Shift+Enter for new line)"
+            placeholder={
+              isStaff && isInternal
+                ? `Write an internal note — only staff can see it…${isTouchDevice ? '' : ' (Enter to save)'}`
+                : isTouchDevice
+                  ? 'Type your message…'
+                  : 'Type your message… (Enter to send, Shift+Enter for new line)'
+            }
             rows={2}
             disabled={sending}
-            className="app-field w-full border rounded-lg px-3 py-2 text-sm sm:text-base focus:outline-none resize-none disabled:opacity-50"
+            className={`app-field w-full border rounded-lg px-3 py-2 text-sm sm:text-base focus:outline-none resize-none disabled:opacity-50 ${
+              isStaff && isInternal ? 'border-amber-500/60 bg-amber-500/5' : ''
+            }`}
           />
+
+          {isStaff && (
+            <label className="flex items-start gap-2 text-xs sm:text-sm text-app-soft cursor-pointer select-none">
+              <input
+                type="checkbox"
+                checked={isInternal}
+                onChange={(e) => setIsInternal(e.target.checked)}
+                disabled={sending}
+                className="mt-0.5 h-4 w-4 rounded border-app accent-amber-500"
+              />
+              <span>
+                <span className="font-medium text-app">Internal note</span>
+                <span className="text-app-muted">
+                  {' '}
+                  — only staff can see it. The requester is not notified and the SLA is unaffected.
+                </span>
+              </span>
+            </label>
+          )}
 
           <div className="flex items-center justify-between gap-2">
             <div className="flex items-center gap-2">
@@ -724,7 +770,7 @@ export default function TicketConversation({
                 </>
               ) : (
                 <>
-                  Send
+                  {isStaff && isInternal ? 'Add note' : 'Send'}
                   <svg
                     className="w-4 h-4"
                     fill="none"

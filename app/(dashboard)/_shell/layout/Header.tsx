@@ -10,6 +10,7 @@ import { getDashboardPath, isOnDashboardPage } from '@/lib/utils/roles';
 import NotificationBell from '@/shell/notifications/NotificationBell';
 import NotificationCenter from '@/shell/notifications/NotificationCenter';
 import ThemeMenu from '@/shell/theme/ThemeMenu';
+import CommandPalette from '@/shell/layout/CommandPalette';
 
 const Header = () => {
   const { currentUser, userProfile, logout } = useAuth();
@@ -18,6 +19,7 @@ const Header = () => {
   const [mounted, setMounted] = useState(false);
   const [isProfileOpen, setIsProfileOpen] = useState(false);
   const [showNotifications, setShowNotifications] = useState(false);
+  const [commandOpen, setCommandOpen] = useState(false);
   const profileRef = useRef(null);
 
   useEffect(() => {
@@ -79,7 +81,7 @@ const Header = () => {
       <header
         className={`z-50 border-b border-app-subtle ${
           pathname === '/'
-            ? 'fixed top-0 left-0 right-0 bg-gray-950 border-gray-800'
+            ? 'fixed top-0 left-0 right-0 bg-gray-950/95 backdrop-blur-md border-gray-800'
             : 'sticky top-0 bg-app-header lg:fixed lg:left-0 lg:right-0'
         }`}
       >
@@ -104,7 +106,7 @@ const Header = () => {
       <header
         className={`z-50 border-b border-app-subtle ${
           isLandingPage
-            ? 'fixed top-0 left-0 right-0 bg-gray-950 border-gray-800'
+            ? 'fixed top-0 left-0 right-0 bg-gray-950/95 backdrop-blur-md border-gray-800'
             : 'sticky top-0 bg-app-header lg:fixed lg:left-0 lg:right-0'
         }`}
       >
@@ -165,6 +167,22 @@ const Header = () => {
 
             {currentUser ? (
               <div className="flex flex-shrink-0 items-center gap-1 sm:gap-2">
+                <button
+                  type="button"
+                  onClick={() => setCommandOpen(true)}
+                  className="hidden md:inline-flex items-center gap-2 rounded-xl border border-app-subtle bg-app-surface-2/60 px-2.5 py-1.5 text-xs text-app-muted transition-colors hover:border-app-primary/40 hover:bg-app-surface-2 hover:text-app"
+                  aria-label="Quick navigation (Ctrl+K)"
+                  title="Quick jump (Ctrl+K)"
+                >
+                  <svg className="h-3.5 w-3.5 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M21 21l-4.35-4.35m1.85-5.15a7 7 0 11-14 0 7 7 0 0114 0z" />
+                  </svg>
+                  <span>Quick jump</span>
+                  <kbd className="rounded border border-app bg-app-surface px-1.5 py-0.5 text-[10px] font-semibold">
+                    Ctrl K
+                  </kbd>
+                </button>
+
                 {showDashboardButton && (
                   <Link
                     href={dashboardPath}
@@ -298,6 +316,10 @@ const Header = () => {
         isOpen={showNotifications}
         onClose={() => setShowNotifications(false)}
       />
+
+      {currentUser && (
+        <CommandPalette isOpen={commandOpen} onOpenChange={setCommandOpen} />
+      )}
     </>
   );
 };
