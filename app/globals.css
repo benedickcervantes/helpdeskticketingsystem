@@ -3446,131 +3446,157 @@ summary,
     animation: none !important;
   }
 
-  .blueprint-trace,
-  .blueprint-trace-delay,
-  .blueprint-ring,
-  .blueprint-ring-reverse,
-  .blueprint-hub-ring,
-  .blueprint-hub-ring-reverse,
-  .blueprint-node,
-  .blueprint-node-active,
-  .blueprint-pulse,
-  .blueprint-caret {
+  .fdc-loader-screen,
+  .fdc-intro-found,
+  .fdc-intro-podium,
+  .fdc-intro-floor,
+  .fdc-intro-crown,
+  .fdc-intro-win,
+  .fdc-intro-ground,
+  .fdc-intro-frame-rect,
+  .fdc-intro-glyph-rise {
     animation: none !important;
+    transition: none !important;
+    opacity: 1;
+    transform: none;
+    clip-path: none;
+    stroke-dashoffset: 0;
   }
 }
 
 /* =====================================================================
-   System Loading Screen — Blueprint Schematic
+   System Loading Screen — Architectural Real Estate
    ===================================================================== */
 
-.blueprint-grid {
-  background-image:
-    linear-gradient(rgba(16, 185, 129, 0.1) 1px, transparent 1px),
-    linear-gradient(90deg, rgba(6, 182, 212, 0.08) 1px, transparent 1px);
-  background-size: 32px 32px;
-  mask-image: radial-gradient(ellipse at center, black 30%, transparent 80%);
+.font-editorial {
+  font-family: var(--font-cormorant), Georgia, serif;
 }
 
-@media (min-width: 640px) {
-  .blueprint-grid {
-    background-size: 48px 48px;
+.fdc-loader-screen {
+  --fdc-loader-accent: #10b981;
+  --fdc-loader-accent-rgb: 16 185 129;
+  transition: transform 0.55s cubic-bezier(0.77, 0, 0.18, 1);
+  will-change: transform;
+}
+
+.fdc-loader-screen--leaving {
+  transform: translateY(-100%);
+  pointer-events: none;
+}
+
+.fdc-loader-screen--error {
+  --fdc-loader-accent: #fb7185;
+  --fdc-loader-accent-rgb: 251 113 133;
+}
+
+.fdc-intro-tower {
+  position: absolute;
+  left: 50%;
+  bottom: 0;
+  z-index: 0;
+  width: min(58vw, 220px);
+  height: 36vh;
+  transform: translateX(-50%);
+  opacity: 0.42;
+  overflow: visible;
+}
+
+@media (min-width: 768px) {
+  .fdc-intro-tower {
+    left: auto;
+    right: 9%;
+    width: 240px;
+    height: 62vh;
+    transform: none;
+    opacity: 0.48;
   }
 }
 
-.blueprint-grid-fine {
-  background-image:
-    linear-gradient(rgba(148, 163, 184, 0.06) 1px, transparent 1px),
-    linear-gradient(90deg, rgba(148, 163, 184, 0.05) 1px, transparent 1px);
-  background-size: 12px 12px;
-  mask-image: radial-gradient(ellipse at center, black 25%, transparent 75%);
+.fdc-intro-ground {
+  stroke: var(--fdc-loader-accent);
+  stroke-width: 1.2;
+  stroke-dasharray: 200;
+  stroke-dashoffset: 200;
+  animation: fdc-intro-draw 0.55s ease forwards;
 }
 
-@keyframes blueprint-trace-flow {
-  0% {
-    stroke-dashoffset: 40;
-    opacity: 0.35;
+.fdc-intro-found,
+.fdc-intro-podium,
+.fdc-intro-floor,
+.fdc-intro-crown {
+  transform-box: fill-box;
+  transform-origin: bottom;
+  transform: scaleY(0);
+  fill: rgb(var(--fdc-loader-accent-rgb) / 14%);
+  stroke: var(--fdc-loader-accent);
+  stroke-width: 0.8;
+  animation: fdc-intro-build 0.42s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
+.fdc-intro-win {
+  fill: rgb(var(--fdc-loader-accent-rgb) / 10%);
+  stroke: none;
+  opacity: 0;
+  animation: fdc-intro-win 0.3s ease forwards;
+}
+
+.fdc-intro-frame-rect {
+  stroke: var(--fdc-loader-accent);
+  stroke-dasharray: 280;
+  stroke-dashoffset: 280;
+  animation: fdc-intro-draw 0.75s ease forwards;
+}
+
+.fdc-intro-word {
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+}
+
+.fdc-intro-glyph {
+  position: relative;
+  display: block;
+  overflow: hidden;
+  line-height: 0.88;
+}
+
+.fdc-intro-glyph-rise {
+  display: block;
+  clip-path: inset(100% 0 0 0);
+  animation: fdc-intro-letter-build 0.58s steps(8, end) forwards;
+}
+
+.fdc-intro-tagline {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: center;
+  gap: 0.7em;
+}
+
+@keyframes fdc-intro-build {
+  to {
+    transform: scaleY(1);
   }
-  50% {
-    opacity: 1;
-  }
-  100% {
+}
+
+@keyframes fdc-intro-draw {
+  to {
     stroke-dashoffset: 0;
-    opacity: 0.35;
   }
 }
 
-@keyframes blueprint-spin {
+@keyframes fdc-intro-win {
   to {
-    transform: rotate(360deg);
+    opacity: 1;
+    fill: rgb(var(--fdc-loader-accent-rgb) / 55%);
   }
 }
 
-@keyframes blueprint-spin-reverse {
+@keyframes fdc-intro-letter-build {
   to {
-    transform: rotate(-360deg);
+    clip-path: inset(0 0 0 0);
   }
-}
-
-@keyframes blueprint-pulse {
-  0%,
-  100% {
-    opacity: 0.45;
-    transform: scale(0.9);
-  }
-  50% {
-    opacity: 1;
-    transform: scale(1.25);
-  }
-}
-
-@keyframes blueprint-caret {
-  0%,
-  49% {
-    opacity: 1;
-  }
-  50%,
-  100% {
-    opacity: 0;
-  }
-}
-
-.blueprint-trace {
-  stroke-dasharray: 4 3;
-  animation: blueprint-trace-flow 2.8s linear infinite;
-}
-
-.blueprint-trace-delay {
-  animation-delay: 0.9s;
-}
-
-.blueprint-ring,
-.blueprint-hub-ring {
-  transform-origin: center;
-  animation: blueprint-spin 14s linear infinite;
-}
-
-.blueprint-ring-reverse,
-.blueprint-hub-ring-reverse {
-  transform-origin: center;
-  animation: blueprint-spin-reverse 10s linear infinite;
-}
-
-.blueprint-node {
-  opacity: 0.75;
-}
-
-.blueprint-node-active {
-  animation: blueprint-pulse 1.2s ease-in-out infinite;
-}
-
-.blueprint-pulse {
-  animation: blueprint-pulse 1.1s ease-in-out infinite;
-  display: inline-block;
-}
-
-.blueprint-caret {
-  animation: blueprint-caret 1s step-end infinite;
 }
 
 /* ---------- Landing page motion ---------- */
