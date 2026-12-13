@@ -249,7 +249,7 @@ const ExecutiveSummary = ({
           <button
             type="button"
             onClick={() => onNavigateToTab?.('analytics')}
-            className="text-xs font-medium text-app-primary hover:underline self-start sm:self-auto"
+            className="-my-2 py-2 text-xs font-medium text-app-primary hover:underline self-start sm:self-auto"
           >
             View charts →
           </button>

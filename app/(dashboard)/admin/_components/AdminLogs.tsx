@@ -40,7 +40,7 @@ const roleBadgeClass = (role) => {
     case 'ADMIN':
       return 'bg-app-primary-soft text-app-primary border-app-primary/30';
     case 'MANAGER':
-      return 'bg-amber-500/15 text-amber-700 border-amber-500/30';
+      return 'bg-amber-500/15 text-status-progress border-amber-500/30';
     case 'SYSTEM':
       return 'bg-app-surface-2 text-app-soft border-app';
     default:

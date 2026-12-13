@@ -94,7 +94,7 @@ const OptionPickerModal = ({
         role="dialog"
         aria-modal="true"
         aria-labelledby={titleId}
-        className={`relative flex w-full max-w-md max-h-[85vh] flex-col overflow-hidden rounded-t-2xl shadow-2xl sm:rounded-2xl ${
+        className={`relative flex w-full max-w-md max-h-[85dvh] flex-col overflow-hidden rounded-t-2xl shadow-2xl sm:rounded-2xl ${
           isAuth
             ? 'border border-gray-800 bg-gray-900'
             : 'border border-app-subtle bg-app-panel'

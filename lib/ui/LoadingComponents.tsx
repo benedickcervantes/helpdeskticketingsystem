@@ -190,7 +190,7 @@ export const SkeletonTable = ({ rows = 5, className = '' }) => (
 
 // Enhanced Main Loading Screen with better animations
 export const MainLoadingScreen = ({ message = 'Loading...', showProgress = false, progress = 0, variant = 'pulse' }) => (
-  <div className="min-h-screen flex items-center justify-center bg-gradient-to-br from-gray-900 via-gray-800 to-gray-900 relative overflow-hidden">
+  <div className="min-h-dvh flex items-center justify-center bg-gradient-to-br from-gray-900 via-gray-800 to-gray-900 relative overflow-hidden">
     {/* Animated background particles */}
     <div className="absolute inset-0">
       {Array.from({ length: 20 }).map((_, i) => (
@@ -1068,7 +1068,7 @@ export const FuturisticLoadingScreen = ({
   const currentVariant = variants[variant] || variants.cyber;
 
   return (
-    <div className={`min-h-screen flex items-center justify-center bg-gradient-to-br ${currentVariant.bg} relative overflow-hidden ${className}`}>
+    <div className={`min-h-dvh flex items-center justify-center bg-gradient-to-br ${currentVariant.bg} relative overflow-hidden ${className}`}>
       {/* Animated Background Pattern */}
       <div className="absolute inset-0 opacity-20">
         {currentVariant.pattern === 'cyber-grid' && (
@@ -1171,7 +1171,7 @@ export const MinimalistLoadingScreen = ({
   const accentClass = isDark ? 'border-emerald-500' : 'border-blue-500';
 
   return (
-    <div className={`min-h-screen flex items-center justify-center ${bgClass} ${className}`}>
+    <div className={`min-h-dvh flex items-center justify-center ${bgClass} ${className}`}>
       <div className="text-center max-w-sm mx-auto px-6">
         {/* Minimalist Spinner */}
         <div className="relative mb-8">
@@ -1233,7 +1233,7 @@ export const GlassmorphismLoadingScreen = ({
   className = '' 
 }) => {
   return (
-    <div className={`min-h-screen flex items-center justify-center bg-gradient-to-br from-indigo-100 via-purple-50 to-pink-100 dark:from-gray-900 dark:via-purple-900 dark:to-indigo-900 relative overflow-hidden ${className}`}>
+    <div className={`min-h-dvh flex items-center justify-center bg-gradient-to-br from-indigo-100 via-purple-50 to-pink-100 dark:from-gray-900 dark:via-purple-900 dark:to-indigo-900 relative overflow-hidden ${className}`}>
       {/* Background Blobs */}
       <div className="absolute inset-0">
         <div className="absolute top-1/4 left-1/4 w-96 h-96 bg-purple-300 rounded-full mix-blend-multiply filter blur-xl opacity-70 animate-blob"></div>
@@ -1304,7 +1304,7 @@ export const LogoLoadingScreen = ({
   className = '' 
 }) => {
   return (
-    <div className={`min-h-screen flex items-center justify-center bg-gradient-to-br from-gray-900 via-gray-800 to-gray-900 relative overflow-hidden ${className}`}>
+    <div className={`min-h-dvh flex items-center justify-center bg-gradient-to-br from-gray-900 via-gray-800 to-gray-900 relative overflow-hidden ${className}`}>
       {/* Animated Background */}
       <div className="absolute inset-0">
         <div className="absolute inset-0 bg-gradient-to-r from-emerald-500/10 via-transparent to-cyan-500/10 animate-gradient-shift"></div>
@@ -1386,7 +1386,7 @@ export const CardLoadingScreen = ({
   className = '' 
 }) => {
   return (
-    <div className={`min-h-screen flex items-center justify-center bg-gradient-to-br from-slate-900 via-purple-900 to-slate-900 relative overflow-hidden ${className}`}>
+    <div className={`min-h-dvh flex items-center justify-center bg-gradient-to-br from-slate-900 via-purple-900 to-slate-900 relative overflow-hidden ${className}`}>
       {/* Background Pattern */}
       <div className="absolute inset-0 opacity-10">
         <div className="grid-pattern"></div>

@@ -62,6 +62,22 @@ const waitMs = (ms: number) =>
     setTimeout(resolve, ms);
   });
 
+function clearSensitiveLocalStorage(): void {
+  if (typeof window === 'undefined') return;
+  try {
+    const keysToRemove: string[] = [];
+    for (let i = 0; i < window.localStorage.length; i += 1) {
+      const key = window.localStorage.key(i);
+      if (key && key.startsWith('ask-it-thread:')) {
+        keysToRemove.push(key);
+      }
+    }
+    keysToRemove.forEach((key) => window.localStorage.removeItem(key));
+  } catch {
+    /* ignore storage errors */
+  }
+}
+
 export const useAuth = (): AuthContextValue => {
   const context = useContext(AuthContext);
   if (!context) {
@@ -165,9 +181,6 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     setLoaderVariant('loading');
     setLoaderErrorMessage(null);
 
-    const startedAt = Date.now();
-    let restored = false;
-
     try {
       if (!getAccessToken() && !getRefreshToken()) {
         return;
@@ -176,7 +189,6 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       const user = await api.get<UserProfile>('/api/v1/auth/me');
       if (user) {
         applySession(user);
-        restored = true;
       }
     } catch {
       clearTokens();
@@ -187,13 +199,6 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       setLoaderUserName(null);
       disconnectSocket();
     } finally {
-      if (restored) {
-        const elapsed = Date.now() - startedAt;
-        await waitMs(Math.max(0, 1900 - elapsed));
-        setLoaderVariant('success');
-        await waitMs(1100);
-      }
-
       setLoading(false);
       setAuthAction('idle');
       setLoaderVariant('loading');
@@ -360,21 +365,21 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         /* ignore network errors during logout */
       }
       clearTokens();
+      clearSensitiveLocalStorage();
       disconnectSocket();
       setCurrentUser(null);
       setUserProfile(null);
       router.replace('/');
     } finally {
-      // Keep teardown animation visible long enough to feel intentional
       const elapsed = Date.now() - startedAt;
-      await waitMs(Math.max(0, 2000 - elapsed));
+      await waitMs(Math.max(0, 200 - elapsed));
 
       setLoaderVariant('success');
 
       logoutClearTimer.current = setTimeout(() => {
         clearAuthLoading();
         logoutClearTimer.current = null;
-      }, 1300);
+      }, 250);
     }
   };
 
@@ -385,6 +390,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   useEffect(() => {
     const onSessionExpired = () => {
+      clearSensitiveLocalStorage();
       setCurrentUser(null);
       setUserProfile(null);
       disconnectSocket();

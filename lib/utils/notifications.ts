@@ -3,8 +3,18 @@ import { subscribeNotificationEvents } from '@/lib/realtime/socketClient';
 import type { Notification } from '@/types/notification';
 
 const localChangeListeners = new Set<() => void>();
+const CACHE_TTL_MS = 2000;
+let cachedNotifications: Notification[] | null = null;
+let cachedAt = 0;
+let inFlightFetch: Promise<Notification[]> | null = null;
+
+export function invalidateNotificationsCache(): void {
+  cachedNotifications = null;
+  cachedAt = 0;
+}
 
 function notifyLocalNotificationChange(): void {
+  invalidateNotificationsCache();
   localChangeListeners.forEach((listener) => listener());
 }
 
@@ -15,8 +25,32 @@ export function subscribeNotificationChanges(listener: () => void): () => void {
   };
 }
 
-export async function fetchNotifications(): Promise<Notification[]> {
-  return (await api.get<Notification[]>('/api/v1/notifications')) ?? [];
+export async function fetchNotifications(force = false): Promise<Notification[]> {
+  if (
+    !force &&
+    cachedNotifications &&
+    Date.now() - cachedAt < CACHE_TTL_MS
+  ) {
+    return cachedNotifications;
+  }
+
+  if (inFlightFetch) {
+    return inFlightFetch;
+  }
+
+  inFlightFetch = api
+    .get<Notification[]>('/api/v1/notifications')
+    .then((data) => {
+      const result = data ?? [];
+      cachedNotifications = result;
+      cachedAt = Date.now();
+      return result;
+    })
+    .finally(() => {
+      inFlightFetch = null;
+    });
+
+  return inFlightFetch;
 }
 
 export async function markNotificationAsRead(
@@ -60,9 +94,15 @@ export async function getUnreadAdminNotificationCount(
 export function subscribeNotifications(
   callback: (notification: Notification | undefined) => void,
 ): () => void {
-  const refresh = () => callback(undefined);
+  const refresh = () => {
+    invalidateNotificationsCache();
+    callback(undefined);
+  };
   const unsubSocket = subscribeNotificationEvents(
-    (notification) => callback(notification),
+    (notification) => {
+      invalidateNotificationsCache();
+      callback(notification);
+    },
     refresh,
     refresh,
   );

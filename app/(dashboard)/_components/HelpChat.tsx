@@ -1,8 +1,77 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { Fragment, useEffect, useRef, useState } from 'react';
 import { askHelp } from '@/lib/api/ai';
 import { apiFetch } from '@/lib/api/client';
+
+function renderInlineFormatting(text: string) {
+  const parts = text.split(/(\*\*[^*]+\*\*|`[^`]+`)/g);
+  return parts.map((part, idx) => {
+    if (part.startsWith('**') && part.endsWith('**') && part.length > 4) {
+      return (
+        <strong key={idx} className="font-semibold text-app">
+          {part.slice(2, -2)}
+        </strong>
+      );
+    }
+    if (part.startsWith('`') && part.endsWith('`') && part.length > 2) {
+      return (
+        <code
+          key={idx}
+          className="rounded bg-app-surface-3 px-1.5 py-0.5 font-mono text-[0.85em] text-app"
+        >
+          {part.slice(1, -1)}
+        </code>
+      );
+    }
+    return <Fragment key={idx}>{part}</Fragment>;
+  });
+}
+
+function FormattedChatText({ content }: { content: string }) {
+  const blocks = content.split(/\n{2,}/);
+  return (
+    <div className="space-y-2 text-sm leading-relaxed">
+      {blocks.map((block, blockIdx) => {
+        const lines = block.split('\n').filter((line) => line.trim().length > 0);
+        if (!lines.length) return null;
+
+        const isBulletList = lines.every((line) => /^\s*[-*]\s+/.test(line));
+        if (isBulletList) {
+          return (
+            <ul key={blockIdx} className="list-disc space-y-1 pl-5">
+              {lines.map((line, lineIdx) => (
+                <li key={lineIdx}>{renderInlineFormatting(line.replace(/^\s*[-*]\s+/, ''))}</li>
+              ))}
+            </ul>
+          );
+        }
+
+        const isOrderedList = lines.every((line) => /^\s*\d+[.)]\s+/.test(line));
+        if (isOrderedList) {
+          return (
+            <ol key={blockIdx} className="list-decimal space-y-1 pl-5">
+              {lines.map((line, lineIdx) => (
+                <li key={lineIdx}>{renderInlineFormatting(line.replace(/^\s*\d+[.)]\s+/, ''))}</li>
+              ))}
+            </ol>
+          );
+        }
+
+        return (
+          <p key={blockIdx} className="whitespace-pre-wrap">
+            {lines.map((line, lineIdx) => (
+              <Fragment key={lineIdx}>
+                {lineIdx > 0 && <br />}
+                {renderInlineFormatting(line)}
+              </Fragment>
+            ))}
+          </p>
+        );
+      })}
+    </div>
+  );
+}
 
 type ChatMessage = {
   role: 'user' | 'assistant';
@@ -13,17 +82,17 @@ type ChatMessage = {
 };
 
 const IDEAS = [
-  { label: 'Wi-Fi', prompt: 'Hindi maka-connect sa Wi-Fi ang laptop ko.' },
-  { label: 'Password', prompt: 'Naka-lock ang account ko at kailangan ng password reset.' },
-  { label: 'Printer', prompt: 'Paper jam sa printer sa isang PC.' },
+  { label: 'Wi-Fi', prompt: 'My laptop cannot connect to the Wi-Fi.' },
+  { label: 'Password', prompt: 'My account is locked and I need a password reset.' },
+  { label: 'Printer', prompt: 'There is a paper jam on the printer for one PC.' },
   { label: 'Email', prompt: 'I cannot open my email.' },
   { label: 'Desktop', prompt: 'My desktop computer will not turn on.' },
-  { label: 'VPN', prompt: 'Hindi maka-connect sa VPN.' },
-  { label: 'Internet', prompt: 'Buong office walang internet.' },
-  { label: 'Monitor', prompt: 'Walang display ang monitor.' },
+  { label: 'VPN', prompt: 'I cannot connect to the VPN.' },
+  { label: 'Internet', prompt: 'The whole office has no internet.' },
+  { label: 'Monitor', prompt: 'The monitor has no display.' },
   { label: 'Excel', prompt: 'Excel keeps crashing.' },
   { label: 'SAP', prompt: 'SAP license expired.' },
-  { label: 'Phishing', prompt: 'May phishing email sa inbox.' },
+  { label: 'Phishing', prompt: 'There is a phishing email in my inbox.' },
   { label: 'Laptop', prompt: 'My laptop will not turn on.' },
   { label: 'Software', prompt: 'A program on my computer will not open.' },
   { label: 'Server', prompt: 'I cannot connect to the office server.' },
@@ -31,9 +100,6 @@ const IDEAS = [
 
 const MODELS = [
   { id: 'auto', label: 'Auto' },
-  { id: 'gemini-3.8-flash', label: 'Gemini 3.8 Flash' },
-  { id: 'gemini-3.6-flash', label: 'Gemini 3.6 Flash' },
-  { id: 'gemini-3.5-flash', label: 'Gemini 3.5 Flash' },
   { id: 'gemini-3.5-flash-lite', label: 'Gemini 3.5 Flash-Lite' },
   { id: 'gemini-3.1-flash-lite', label: 'Gemini 3.1 Flash-Lite' },
 ];
@@ -104,8 +170,14 @@ export default function HelpChat({
   const [analyzeDocs, setAnalyzeDocs] = useState(false);
   const [readingPhoto, setReadingPhoto] = useState(false);
   const [model, setModel] = useState(DEFAULT_MODEL);
+  const [showAdvancedModel, setShowAdvancedModel] = useState(false);
   const [error, setError] = useState('');
   const [threadReady, setThreadReady] = useState(false);
+  const messagesEndRef = useRef<HTMLDivElement | null>(null);
+
+  useEffect(() => {
+    messagesEndRef.current?.scrollIntoView({ behavior: 'smooth', block: 'end' });
+  }, [messages.length, sending]);
 
   useEffect(() => {
     const saved = window.localStorage.getItem('ask-it-model');
@@ -200,7 +272,7 @@ export default function HelpChat({
           });
           setMessages((prev) => [
             ...prev,
-            { role: 'assistant', content: 'Na-attach na ang file sa ticket.' },
+            { role: 'assistant', content: 'Attachment added to the ticket.' },
           ]);
           setPhotos([]);
           setDocs([]);
@@ -352,15 +424,19 @@ export default function HelpChat({
                     {message.topic}
                   </p>
                 )}
-                <p
-                  className={`whitespace-pre-wrap px-3.5 py-2.5 text-sm leading-relaxed ${
+                <div
+                  className={`px-3.5 py-2.5 text-sm leading-relaxed ${
                     message.role === 'user'
-                      ? 'rounded-2xl rounded-br-md bg-app-primary text-app-on-primary'
+                      ? 'whitespace-pre-wrap rounded-2xl rounded-br-md bg-app-primary text-app-on-primary'
                       : 'rounded-2xl rounded-bl-md border border-app-subtle bg-app-surface-2 text-app-soft'
                   }`}
                 >
-                  {message.content}
-                </p>
+                  {message.role === 'user' ? (
+                    message.content
+                  ) : (
+                    <FormattedChatText content={message.content} />
+                  )}
+                </div>
                 {message.suggestManualTicket && onCreateTicket && (
                   <button
                     type="button"
@@ -381,6 +457,7 @@ export default function HelpChat({
               </p>
             </div>
           )}
+          <div ref={messagesEndRef} aria-hidden="true" />
         </div>
 
         <div className={`space-y-2 border-t border-app-subtle sm:space-y-3 ${floating ? 'px-3 py-3' : 'px-4 py-4 sm:px-6'}`}>
@@ -465,38 +542,49 @@ export default function HelpChat({
             </button>
           </div>
           <div className="flex flex-col gap-1.5 px-1">
-            <label className="inline-flex w-fit max-w-full items-center gap-2">
-              <span className="shrink-0 text-[10px] font-semibold uppercase tracking-[0.14em] text-app-muted">Model</span>
-              <span className="relative inline-flex min-w-0 max-w-full">
-                <svg className="pointer-events-none absolute left-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-app-primary" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
-                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.8} d="M9 3v2M15 3v2M9 19v2M15 19v2M3 9h2M3 15h2M19 9h2M19 15h2" />
-                  <rect x="7" y="7" width="10" height="10" rx="2" strokeWidth={1.8} />
-                </svg>
-                <select
-                  aria-label="Model"
-                  value={model}
-                  disabled={sending}
-                  onChange={(event) => {
-                    const next = event.target.value;
-                    setModel(next);
-                    window.localStorage.setItem('ask-it-model', next);
-                  }}
-                  className="h-8 max-w-full cursor-pointer appearance-none rounded-full border border-app bg-app-surface-2 pl-8 pr-8 text-xs font-semibold text-app outline-none disabled:opacity-60"
-                >
-                  {MODELS.map((item) => (
-                    <option key={item.id} value={item.id}>
-                      {item.label}
-                    </option>
-                  ))}
-                </select>
-                <svg className="pointer-events-none absolute right-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-app-muted" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
-                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 9l6 6 6-6" />
-                </svg>
-              </span>
-            </label>
-            <p className="text-[11px] leading-relaxed text-app-muted">
-              Attachments are reviewed with the message you send them on. Follow-up messages are text only.
-            </p>
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <p className="text-[11px] leading-relaxed text-app-muted">
+                Attachments are reviewed with the message you send them on. Follow-up messages are text only.
+              </p>
+              <button
+                type="button"
+                onClick={() => setShowAdvancedModel((open) => !open)}
+                className="shrink-0 text-[11px] font-medium text-app-muted hover:text-app-primary transition-colors"
+              >
+                {showAdvancedModel ? 'Hide options' : 'Model: ' + (MODELS.find((m) => m.id === model)?.label ?? 'Auto')}
+              </button>
+            </div>
+            {showAdvancedModel && (
+              <label className="inline-flex w-fit max-w-full items-center gap-2">
+                <span className="shrink-0 text-[10px] font-semibold uppercase tracking-[0.14em] text-app-muted">Model</span>
+                <span className="relative inline-flex min-w-0 max-w-full">
+                  <svg className="pointer-events-none absolute left-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-app-primary" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.8} d="M9 3v2M15 3v2M9 19v2M15 19v2M3 9h2M3 15h2M19 9h2M19 15h2" />
+                    <rect x="7" y="7" width="10" height="10" rx="2" strokeWidth={1.8} />
+                  </svg>
+                  <select
+                    aria-label="Model"
+                    value={model}
+                    disabled={sending}
+                    onChange={(event) => {
+                      const next = event.target.value;
+                      setModel(next);
+                      window.localStorage.setItem('ask-it-model', next);
+                    }}
+                    className="h-8 max-w-full cursor-pointer appearance-none rounded-full border border-app bg-app-surface-2 pl-8 pr-8 text-xs font-semibold text-app outline-none disabled:opacity-60"
+                  >
+                    {MODELS.map((item) => (
+                      <option key={item.id} value={item.id}>
+                        {item.label}
+                      </option>
+                    ))}
+                  </select>
+                  <svg className="pointer-events-none absolute right-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-app-muted" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 9l6 6 6-6" />
+                  </svg>
+                </span>
+              </label>
+            )}
           </div>
         </div>
       </div>

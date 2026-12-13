@@ -1,10 +1,12 @@
 // @ts-nocheck
 'use client';
 
-import { useState, useEffect, useCallback } from 'react';
+import { useState, useEffect, useCallback, useRef } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
 import dynamic from 'next/dynamic';
 import { api } from '@/lib/api/client';
+import { fetchTicketStats } from '@/lib/api/tickets';
+import { fetchNotifications } from '@/lib/utils/notifications';
 import { subscribeTicketEvents, subscribeNotificationEvents } from '@/lib/realtime/socketClient';
 import { useAuth } from '@/contexts/AuthContext';
 import {
@@ -57,6 +59,7 @@ const AdminDashboard = () => {
     total: 0,
     open: 0,
     inProgress: 0,
+    waiting: 0,
     resolved: 0,
     critical: 0,
     users: 0,
@@ -105,18 +108,20 @@ const AdminDashboard = () => {
   const loadDashboardData = useCallback(async () => {
     if (!currentUser) return;
     try {
-      const [tickets, usersData, feedbackData, notificationsData] = await Promise.all([
-        api.get('/api/v1/tickets'),
+      // Counters come from the stats endpoint: no need to download every ticket for four numbers.
+      const [ticketStats, usersData, feedbackData, notificationsData] = await Promise.all([
+        fetchTicketStats(),
         api.get('/api/v1/users/admin'),
         api.get('/api/v1/feedback'),
-        api.get('/api/v1/notifications'),
+        fetchNotifications(),
       ]);
       setStats({
-        total: tickets?.length || 0,
-        open: (tickets || []).filter((t) => t.status === 'open').length,
-        inProgress: (tickets || []).filter((t) => t.status === 'in-progress').length,
-        resolved: (tickets || []).filter((t) => t.status === 'resolved').length,
-        critical: (tickets || []).filter((t) => t.priority === 'critical').length,
+        total: ticketStats?.total ?? 0,
+        open: ticketStats?.byStatus.open ?? 0,
+        inProgress: ticketStats?.byStatus['in-progress'] ?? 0,
+        waiting: ticketStats?.byStatus['waiting-on-requester'] ?? 0,
+        resolved: ticketStats?.byStatus.resolved ?? 0,
+        critical: ticketStats?.byPriority.critical ?? 0,
         users: usersData?.length || 0,
         feedback: feedbackData?.length || 0,
       });
@@ -137,11 +142,21 @@ const AdminDashboard = () => {
     }
   }, [currentUser]);
 
+  const refreshTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+
   useEffect(() => {
     loadDashboardData();
-    const unsubTickets = subscribeTicketEvents(() => loadDashboardData(), () => loadDashboardData());
-    const unsubNotifications = subscribeNotificationEvents(() => loadDashboardData());
+    const scheduleRefresh = () => {
+      if (refreshTimerRef.current) clearTimeout(refreshTimerRef.current);
+      refreshTimerRef.current = setTimeout(() => {
+        refreshTimerRef.current = null;
+        void loadDashboardData();
+      }, 300);
+    };
+    const unsubTickets = subscribeTicketEvents(scheduleRefresh, scheduleRefresh);
+    const unsubNotifications = subscribeNotificationEvents(scheduleRefresh);
     return () => {
+      if (refreshTimerRef.current) clearTimeout(refreshTimerRef.current);
       unsubTickets();
       unsubNotifications();
     };
@@ -149,7 +164,7 @@ const AdminDashboard = () => {
 
   const firstName = userProfile?.name?.split(' ')[0] || 'Admin';
   const profilePhotoURL = userProfile?.photoURL || userProfile?.photo_url || null;
-  const activeTickets = stats.open + stats.inProgress;
+  const activeTickets = stats.open + stats.inProgress + stats.waiting;
 
   return (
     <div className="w-full min-w-0 max-w-7xl mx-auto px-3 sm:px-4 lg:px-6 xl:px-8">
@@ -160,8 +175,8 @@ const AdminDashboard = () => {
         </p>
       </div>
 
-      {/* Admin tabs: scrollable on tablet/iPad; compact labels below xl */}
-      <div className="mb-6 sm:mb-8 min-w-0">
+      {/* Admin tabs: mobile/tablet only — lg+ uses the left Sidebar */}
+      <div className="mb-6 sm:mb-8 min-w-0 lg:hidden">
         <div className="min-w-0 overflow-x-auto overscroll-x-contain [-webkit-overflow-scrolling:touch] [scrollbar-width:thin]">
           <nav
             className="flex w-max min-w-full flex-nowrap items-stretch gap-1 border-b border-app pr-2"
@@ -372,7 +387,7 @@ const AdminDashboard = () => {
                   <button
                     type="button"
                     onClick={() => goToTab('tickets')}
-                    className="text-xs sm:text-sm text-app-primary hover:opacity-80 font-medium transition-colors"
+                    className="-my-2 py-2 pl-2 text-xs sm:text-sm text-app-primary hover:opacity-80 font-medium transition-colors"
                   >
                     See all
                   </button>
@@ -396,7 +411,7 @@ const AdminDashboard = () => {
                     {
                       label: 'Open',
                       value: stats.open,
-                      accent: 'text-rose-300',
+                      accent: 'text-status-open',
                       bar: 'bg-rose-500',
                       iconBg: 'bg-rose-500/20',
                       iconColor: 'text-rose-400',
@@ -410,11 +425,11 @@ const AdminDashboard = () => {
                     {
                       label: 'In progress',
                       value: stats.inProgress,
-                      accent: 'text-amber-300',
+                      accent: 'text-status-progress',
                       bar: 'bg-amber-500',
                       iconBg: 'bg-amber-500/20',
                       iconColor: 'text-amber-400',
-                      hint: 'Being worked on',
+                      hint: stats.waiting > 0 ? `+${stats.waiting} waiting on requester` : 'Being worked on',
                       icon: (
                         <svg className="w-5 h-5 sm:w-6 sm:h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                           <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z" />
@@ -470,7 +485,7 @@ const AdminDashboard = () => {
                     {
                       label: 'Critical',
                       value: stats.critical,
-                      accent: 'text-purple-300',
+                      accent: 'text-status-critical',
                       bar: 'bg-purple-500',
                       iconBg: 'bg-purple-500/20',
                       iconColor: 'text-purple-400',
@@ -485,7 +500,7 @@ const AdminDashboard = () => {
                     {
                       label: 'Total Users',
                       value: stats.users,
-                      accent: 'text-cyan-300',
+                      accent: 'text-status-info',
                       bar: 'bg-cyan-500',
                       iconBg: 'bg-cyan-500/20',
                       iconColor: 'text-cyan-400',
@@ -500,7 +515,7 @@ const AdminDashboard = () => {
                     {
                       label: 'Feedback',
                       value: stats.feedback,
-                      accent: 'text-indigo-300',
+                      accent: 'text-status-indigo',
                       bar: 'bg-indigo-500',
                       iconBg: 'bg-indigo-500/20',
                       iconColor: 'text-indigo-400',

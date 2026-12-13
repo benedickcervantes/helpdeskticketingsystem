@@ -127,7 +127,7 @@ export function ExportColumnDialog<T extends string>({
         role="dialog"
         aria-modal="true"
         aria-labelledby={titleId}
-        className="relative z-10 flex max-h-[92dvh] sm:max-h-[min(90vh,44rem)] w-full max-w-2xl flex-col rounded-t-2xl sm:rounded-xl border border-app bg-app-panel shadow-2xl"
+        className="relative z-10 flex max-h-[92dvh] sm:max-h-[min(90dvh,44rem)] w-full max-w-2xl flex-col rounded-t-2xl sm:rounded-xl border border-app bg-app-panel shadow-2xl"
       >
         <div className="flex items-start justify-between gap-4 border-b border-app-subtle px-4 py-4 sm:px-5">
           <div className="flex gap-3 min-w-0">

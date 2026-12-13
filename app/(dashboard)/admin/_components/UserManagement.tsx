@@ -27,7 +27,7 @@ const roleBadgeClass = (role) => {
     case 'admin':
       return 'bg-app-primary-soft text-app-primary border-app-primary/30';
     case 'manager':
-      return 'bg-amber-500/15 text-amber-700 border-amber-500/30';
+      return 'bg-amber-500/15 text-status-progress border-amber-500/30';
     default:
       return 'bg-app-surface-2 text-app-soft border-app';
   }
@@ -693,7 +693,7 @@ const UserManagement = () => {
           type="button"
           onClick={() => handleEditClick(user)}
           disabled={isUserActionBusy(user.id)}
-          className="flex-1 min-w-[60px] sm:min-w-[70px] px-2 sm:px-3 py-1.5 sm:py-2 text-xs sm:text-sm bg-app-primary-soft text-app-primary border border-app-primary/30 rounded-lg hover:bg-app-primary-soft transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+          className="flex-1 min-w-[60px] sm:min-w-[70px] px-2 sm:px-3 py-2.5 sm:py-2 text-xs sm:text-sm bg-app-primary-soft text-app-primary border border-app-primary/30 rounded-lg hover:bg-app-primary-soft transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
         >
           Edit
         </button>
@@ -701,7 +701,7 @@ const UserManagement = () => {
           type="button"
           onClick={() => handleToggleActive(user)}
           disabled={isUserActionBusy(user.id)}
-          className={`flex-1 min-w-[60px] sm:min-w-[70px] inline-flex items-center justify-center gap-1.5 px-2 sm:px-3 py-1.5 sm:py-2 text-xs sm:text-sm border rounded-lg transition-colors disabled:opacity-50 disabled:cursor-not-allowed ${
+          className={`flex-1 min-w-[60px] sm:min-w-[70px] inline-flex items-center justify-center gap-1.5 px-2 sm:px-3 py-2.5 sm:py-2 text-xs sm:text-sm border rounded-lg transition-colors disabled:opacity-50 disabled:cursor-not-allowed ${
             user.isActive 
               ? 'bg-amber-500/15 text-amber-700 border-amber-500/30 hover:bg-amber-500/25'
               : 'bg-app-primary-soft text-app-primary border-app-primary/30 hover:bg-app-primary-soft'
@@ -722,7 +722,7 @@ const UserManagement = () => {
           type="button"
           onClick={() => openDeleteModal(user)}
           disabled={isUserActionBusy(user.id)}
-          className="flex-1 min-w-[60px] sm:min-w-[70px] px-2 sm:px-3 py-1.5 sm:py-2 text-xs sm:text-sm bg-rose-500/15 text-rose-600 border border-rose-500/30 rounded-lg hover:bg-rose-500/25 transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+          className="flex-1 min-w-[60px] sm:min-w-[70px] px-2 sm:px-3 py-2.5 sm:py-2 text-xs sm:text-sm bg-rose-500/15 text-rose-600 border border-rose-500/30 rounded-lg hover:bg-rose-500/25 transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
         >
           Delete
         </button>

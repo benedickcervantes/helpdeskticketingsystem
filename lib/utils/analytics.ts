@@ -43,8 +43,13 @@ export function isOpenStatus(status?: string): boolean {
   return normalizeTicketStatus(status) === 'open';
 }
 
+/**
+ * "Being worked on". Tickets parked while waiting on the requester are still active work, so they
+ * count here; otherwise they would vanish from every open/in-progress/done breakdown.
+ */
 export function isInProgressStatus(status?: string): boolean {
-  return normalizeTicketStatus(status) === 'in-progress';
+  const normalized = normalizeTicketStatus(status);
+  return normalized === 'in-progress' || normalized === 'waiting-on-requester';
 }
 
 export function normalizeTicketPriority(priority?: string): string {

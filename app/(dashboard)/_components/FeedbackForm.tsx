@@ -1,9 +1,10 @@
 // @ts-nocheck
-﻿'use client';
-import { useState, useEffect } from 'react';
+'use client';
+import { useState, useEffect, useRef } from 'react';
 import { api } from '@/lib/api/client';
 import { useAuth } from '@/contexts/AuthContext';
 import { checkFeedbackExists } from '@/lib/utils/notifications';
+import { useFocusTrap } from '@/lib/hooks/useFocusTrap';
 
 const FeedbackForm = ({ ticketId, ticketTitle, isOpen, onClose }) => {
   const { currentUser, userProfile } = useAuth();
@@ -16,6 +17,9 @@ const FeedbackForm = ({ ticketId, ticketTitle, isOpen, onClose }) => {
   const [success, setSuccess] = useState(false);
   const [feedbackExists, setFeedbackExists] = useState(false);
   const [checkingFeedback, setCheckingFeedback] = useState(false);
+  const dialogRef = useRef<HTMLDivElement | null>(null);
+
+  useFocusTrap(dialogRef, isOpen);
 
   const handleChange = (e) => {
     const { name, value } = e.target;
@@ -42,6 +46,15 @@ const FeedbackForm = ({ ticketId, ticketTitle, isOpen, onClose }) => {
       setFeedbackExists(false);
     }
   }, [isOpen, ticketId, currentUser]);
+
+  useEffect(() => {
+    if (!isOpen) return undefined;
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape' && !loading) onClose();
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [isOpen, loading, onClose]);
 
   const handleSubmit = async (e) => {
     e.preventDefault();
@@ -83,12 +96,18 @@ const FeedbackForm = ({ ticketId, ticketTitle, isOpen, onClose }) => {
       
       {/* Modal Container - Responsive */}
       <div className="absolute inset-0 flex items-center justify-center p-3 sm:p-4 lg:p-6">
-        <div className="bg-app-panel backdrop-blur-xl rounded-xl border border-app shadow-2xl w-full max-w-md sm:max-w-lg lg:max-w-xl max-h-[90vh] sm:max-h-[85vh] overflow-y-auto">
+        <div
+          ref={dialogRef}
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="feedback-modal-title"
+          className="bg-app-panel backdrop-blur-xl rounded-xl border border-app shadow-2xl w-full max-w-md sm:max-w-lg lg:max-w-xl max-h-[90dvh] sm:max-h-[85dvh] overflow-y-auto"
+        >
           <div className="p-4 sm:p-6 lg:p-8">
             {/* Header - Responsive */}
             <div className="flex items-start justify-between mb-4 sm:mb-6">
               <div className="flex-1 min-w-0">
-                <h2 className="text-lg sm:text-xl lg:text-2xl font-bold text-app">Feedback for IT Support</h2>
+                <h2 id="feedback-modal-title" className="text-lg sm:text-xl lg:text-2xl font-bold text-app">Feedback for IT Support</h2>
                 <p className="text-sm sm:text-base text-app-muted mt-1">Help us improve our IT services</p>
                 {ticketTitle && (
                   <p className="text-xs sm:text-sm text-app-primary mt-1 truncate">Ticket: {ticketTitle}</p>
@@ -146,7 +165,8 @@ const FeedbackForm = ({ ticketId, ticketTitle, isOpen, onClose }) => {
               </div>
             ) : (
               /* Form Content */
-              <form onSubmit={handleSubmit} className="space-y-4 sm:space-y-6" disabled={feedbackExists}>
+              <form onSubmit={handleSubmit} className="space-y-4 sm:space-y-6">
+                <fieldset disabled={feedbackExists} className="space-y-4 sm:space-y-6 border-0 p-0">
                 {/* Overall Rating - Responsive */}
                 <div>
                   <label className="block text-sm sm:text-base font-medium text-app mb-2 sm:mb-3">
@@ -232,6 +252,7 @@ const FeedbackForm = ({ ticketId, ticketTitle, isOpen, onClose }) => {
                     )}
                   </button>
                 </div>
+                </fieldset>
               </form>
             )}
           </div>

@@ -145,7 +145,7 @@ export function ThemeProvider({ children }: { children: React.ReactNode }) {
     if (storedTheme === 'light' || storedTheme === 'dark') {
       setThemeState(storedTheme);
     }
-    if (storedAccent) {
+    if (storedAccent && /^#[0-9a-fA-F]{6}$/.test(storedAccent)) {
       setAccentState(storedAccent);
     }
   }, []);
