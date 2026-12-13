@@ -407,7 +407,7 @@ const ProfileSettings = () => {
 
   if (!userProfile) {
     return (
-      <div className="min-h-screen overflow-x-hidden bg-app-gradient py-3 sm:py-8">
+      <div className="min-h-dvh overflow-x-hidden bg-app-gradient py-3 sm:py-8">
         <ProfileFormSkeleton />
       </div>
     );
@@ -422,7 +422,7 @@ const ProfileSettings = () => {
   const fieldLabelClass = 'block text-sm font-medium text-app-soft mb-1.5 leading-5';
 
   return (
-    <div className="min-h-screen w-full overflow-x-hidden bg-app-gradient py-3 sm:py-8">
+    <div className="min-h-dvh w-full overflow-x-hidden bg-app-gradient py-3 sm:py-8">
       <div className="w-full max-w-3xl mx-auto px-3 sm:px-6 lg:px-8 space-y-3 sm:space-y-5 pb-6">
         {/* Page header */}
         <div className="relative overflow-hidden rounded-xl sm:rounded-2xl border border-app-subtle bg-app-panel px-3.5 py-4 sm:px-6 sm:py-6">

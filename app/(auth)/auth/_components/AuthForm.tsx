@@ -472,7 +472,7 @@ const AuthForm = () => {
         : 'Sending code...';
 
   return (
-    <div className="min-h-screen flex flex-col justify-center py-8 sm:py-10 px-3 sm:px-6 lg:px-8">
+    <div className="min-h-dvh flex flex-col justify-center py-8 sm:py-10 px-3 sm:px-6 lg:px-8">
       <div className="w-full max-w-md mx-auto min-w-0">
         <div className="mb-4 sm:mb-5">
           <Link
@@ -1041,7 +1041,7 @@ const AuthForm = () => {
                     setError('');
                     setSuccessMessage('');
                   }}
-                  className="text-sm font-medium text-emerald-400 hover:text-emerald-300 transition-colors"
+                  className="-my-2 py-2 text-sm font-medium text-emerald-400 hover:text-emerald-300 transition-colors"
                   disabled={loading || authLoading}
                 >
                   Forgot password?
@@ -1115,7 +1115,7 @@ const AuthForm = () => {
                       setIsLogin(true);
                       router.replace('/auth');
                     }}
-                    className="ml-1.5 font-medium text-emerald-400 hover:text-emerald-300 transition-colors"
+                    className="-my-2 ml-1.5 py-2 font-medium text-emerald-400 hover:text-emerald-300 transition-colors"
                   >
                     Back to sign in
                   </button>
@@ -1128,7 +1128,7 @@ const AuthForm = () => {
                   <button
                     type="button"
                     onClick={() => switchMode(!isLogin)}
-                    className="ml-1.5 font-medium text-emerald-400 hover:text-emerald-300 transition-colors"
+                    className="-my-2 ml-1.5 py-2 font-medium text-emerald-400 hover:text-emerald-300 transition-colors"
                   >
                     {isLogin ? 'Register' : 'Sign in'}
                   </button>

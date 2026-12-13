@@ -14,6 +14,15 @@ export function escapeHtml(value: unknown): string {
     .replace(/'/g, '&#39;');
 }
 
+/** Prefix formula-leading cells so Excel never executes user-submitted formulas. */
+export function sanitizeExcelCell(value: unknown): string {
+  const str = String(value ?? '');
+  if (/^[\s]*[=+\-@\t\r]/.test(str)) {
+    return `'${str}`;
+  }
+  return str;
+}
+
 export function formatExportDate(value?: string | Date | null): string {
   if (!value) return '';
   try {
@@ -270,7 +279,7 @@ export async function exportTableExcel<T>(options: {
     worksheet.getColumn(index + 1).width = column.width;
   });
 
-  worksheet.addRow(columns.map((column) => column.header));
+  worksheet.addRow(columns.map((column) => sanitizeExcelCell(column.header)));
   const headerRow = worksheet.getRow(1);
   headerRow.font = { bold: true, color: { argb: 'FFFFFFFF' } };
   headerRow.fill = {
@@ -280,14 +289,14 @@ export async function exportTableExcel<T>(options: {
   };
 
   rows.forEach((row) => {
-    worksheet.addRow(columns.map((column) => column.value(row)));
+    worksheet.addRow(columns.map((column) => sanitizeExcelCell(column.value(row))));
   });
 
   if (filterSummary) {
     const info = workbook.addWorksheet('Info');
     info.getColumn(1).width = 18;
     info.getColumn(2).width = 60;
-    info.addRow(['Filter summary', filterSummary]);
+    info.addRow(['Filter summary', sanitizeExcelCell(filterSummary)]);
     info.addRow(['Exported rows', rows.length]);
     info.addRow(['Generated at', new Date().toLocaleString()]);
   }

@@ -28,7 +28,7 @@ export default function ManagementPage() {
 
   if (!mounted || loading || authLoading || !currentUser) {
     return (
-      <div className="min-h-screen bg-app-gradient py-8">
+      <div className="min-h-dvh bg-app-gradient py-8">
         <DashboardPageSkeleton tabCount={6} content="executive" />
       </div>
     );
@@ -41,7 +41,7 @@ export default function ManagementPage() {
   return (
     <Suspense
       fallback={
-        <div className="min-h-screen bg-app-gradient py-8">
+        <div className="min-h-dvh bg-app-gradient py-8">
           <DashboardPageSkeleton tabCount={6} content="executive" />
         </div>
       }

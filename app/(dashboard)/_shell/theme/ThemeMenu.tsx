@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useId, useLayoutEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useId, useLayoutEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import {
   APP_ACCENT_COLORS,
@@ -158,7 +158,7 @@ export default function ThemeMenu() {
     return () => mq.removeEventListener('change', sync);
   }, []);
 
-  const updateDesktopPosition = () => {
+  const updateDesktopPosition = useCallback(() => {
     const btn = buttonRef.current;
     if (!btn || isNarrow) return;
     const rect = btn.getBoundingClientRect();
@@ -168,7 +168,7 @@ export default function ThemeMenu() {
     left = Math.max(12, Math.min(left, window.innerWidth - panelWidth - 12));
     const top = Math.min(rect.bottom + gap, window.innerHeight - 24);
     setCoords({ top, left });
-  };
+  }, [isNarrow]);
 
   useLayoutEffect(() => {
     if (!open || isNarrow) {
@@ -183,7 +183,7 @@ export default function ThemeMenu() {
       window.removeEventListener('resize', onResize);
       window.removeEventListener('scroll', onResize, true);
     };
-  }, [open, isNarrow]);
+  }, [open, isNarrow, updateDesktopPosition]);
 
   useEffect(() => {
     if (!open) return;

@@ -51,7 +51,7 @@ const FALLBACK_NEWS = [
   },
 ];
 
-const TechNewsSection = ({ ctaHref = '/auth', ctaLabel = 'Get Started' }) => {
+const TechNewsSection = ({ ctaHref = '/auth', ctaLabel = 'Get Started', showHero = true }) => {
   const [news, setNews] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
@@ -213,8 +213,14 @@ const TechNewsSection = ({ ctaHref = '/auth', ctaLabel = 'Get Started' }) => {
   }, []);
 
   const handleNewsClick = useCallback((link) => {
-    if (link && link !== '#') {
-      window.open(link, '_blank', 'noopener,noreferrer');
+    if (!link || link === '#') return;
+    try {
+      const parsed = new URL(link);
+      if (parsed.protocol === 'https:') {
+        window.open(parsed.toString(), '_blank', 'noopener,noreferrer');
+      }
+    } catch {
+      /* ignore invalid links */
     }
   }, []);
 
@@ -234,6 +240,23 @@ const TechNewsSection = ({ ctaHref = '/auth', ctaLabel = 'Get Started' }) => {
   }, []);
 
   if (loading) {
+    if (!showHero) {
+      return (
+        <section
+          id="tech-news"
+          className="relative w-full bg-gray-950 border-t border-gray-800/80 py-10 sm:py-14 scroll-mt-20"
+        >
+          <div className="relative w-full max-w-7xl mx-auto px-3 sm:px-6 lg:px-8 space-y-6">
+            <div className="space-y-2">
+              <div className="h-6 w-44 rounded-lg bg-gray-800 skeleton-shimmer" />
+              <div className="h-4 w-64 max-w-full rounded bg-gray-800/80 skeleton-shimmer" />
+            </div>
+            <TechNewsSkeleton count={3} />
+          </div>
+        </section>
+      );
+    }
+
     return (
       <section className="relative w-full overflow-hidden">
         <div className="absolute inset-0 bg-gradient-to-b from-emerald-950/40 via-gray-900 to-gray-900 pointer-events-none" />
@@ -253,79 +276,93 @@ const TechNewsSection = ({ ctaHref = '/auth', ctaLabel = 'Get Started' }) => {
   return (
     <section
       ref={sectionRef}
-      className="relative w-full overflow-hidden"
-      aria-label="FPDC Helpdesk hero"
+      className={
+        showHero
+          ? 'relative w-full overflow-hidden'
+          : 'relative w-full overflow-hidden bg-gray-950 border-t border-gray-800/80 py-10 sm:py-14 md:py-16'
+      }
+      aria-label={showHero ? 'FPDC Helpdesk hero' : 'Technology news'}
     >
       {/* Atmosphere */}
-      <div className="absolute inset-0 pointer-events-none" aria-hidden>
-        <div className="absolute inset-0 bg-gradient-to-b from-emerald-950/50 via-gray-900 to-gray-900" />
-        <div
-          className="absolute inset-0 opacity-[0.35]"
-          style={{
-            backgroundImage:
-              'radial-gradient(ellipse 80% 50% at 50% -10%, rgba(16, 185, 129, 0.22), transparent 55%)',
-          }}
-        />
-        <div
-          className="absolute inset-0 opacity-[0.12]"
-          style={{
-            backgroundImage:
-              'linear-gradient(rgba(255,255,255,0.04) 1px, transparent 1px), linear-gradient(90deg, rgba(255,255,255,0.04) 1px, transparent 1px)',
-            backgroundSize: '48px 48px',
-            maskImage: 'linear-gradient(to bottom, black 0%, transparent 75%)',
-          }}
-        />
-      </div>
+      {showHero && (
+        <div className="absolute inset-0 pointer-events-none" aria-hidden>
+          <div className="absolute inset-0 bg-gradient-to-b from-emerald-950/50 via-gray-900 to-gray-900" />
+          <div
+            className="absolute inset-0 opacity-[0.35]"
+            style={{
+              backgroundImage:
+                'radial-gradient(ellipse 80% 50% at 50% -10%, rgba(16, 185, 129, 0.22), transparent 55%)',
+            }}
+          />
+          <div
+            className="absolute inset-0 opacity-[0.12]"
+            style={{
+              backgroundImage:
+                'linear-gradient(rgba(255,255,255,0.04) 1px, transparent 1px), linear-gradient(90deg, rgba(255,255,255,0.04) 1px, transparent 1px)',
+              backgroundSize: '48px 48px',
+              maskImage: 'linear-gradient(to bottom, black 0%, transparent 75%)',
+            }}
+          />
+        </div>
+      )}
 
-      <div className="relative w-full max-w-7xl mx-auto px-3 sm:px-6 lg:px-8 pt-5 sm:pt-10 lg:pt-12 pb-5 sm:pb-8">
+      <div
+        className={
+          showHero
+            ? 'relative w-full max-w-7xl mx-auto px-3 sm:px-6 lg:px-8 pt-5 sm:pt-10 lg:pt-12 pb-5 sm:pb-8'
+            : 'relative w-full max-w-7xl mx-auto px-3 sm:px-6 lg:px-8'
+        }
+      >
         {/* Brand + CTA */}
-        <div className="flex flex-col lg:flex-row lg:items-end lg:justify-between gap-5 lg:gap-10 mb-7 sm:mb-10">
-          <div className="max-w-2xl space-y-3.5 sm:space-y-4 min-w-0">
-            <div className="flex items-center gap-2.5 sm:gap-3 min-w-0">
-              <FpdcLogo size="md" className="sm:hidden shrink-0" priority />
-              <FpdcLogo size="lg" className="hidden sm:block shrink-0" priority />
-              <div className="min-w-0">
-                <p className="text-emerald-400/90 text-[10px] sm:text-sm font-medium tracking-wide uppercase truncate">
-                  Federal Pioneer Development Corp.
-                </p>
-                <h1 className="text-xl sm:text-3xl lg:text-4xl font-bold text-white tracking-tight leading-tight">
-                  IT Helpdesk
-                </h1>
+        {showHero && (
+          <div className="flex flex-col lg:flex-row lg:items-end lg:justify-between gap-5 lg:gap-10 mb-7 sm:mb-10">
+            <div className="max-w-2xl space-y-3.5 sm:space-y-4 min-w-0">
+              <div className="flex items-center gap-2.5 sm:gap-3 min-w-0">
+                <FpdcLogo size="md" className="sm:hidden shrink-0" priority />
+                <FpdcLogo size="lg" className="hidden sm:block shrink-0" priority />
+                <div className="min-w-0">
+                  <p className="text-emerald-400/90 text-[10px] sm:text-sm font-medium tracking-wide uppercase truncate">
+                    Federal Pioneer Development Corp.
+                  </p>
+                  <h1 className="text-xl sm:text-3xl lg:text-4xl font-bold text-white tracking-tight leading-tight">
+                    IT Helpdesk
+                  </h1>
+                </div>
               </div>
-            </div>
-            <p className="text-sm sm:text-lg text-gray-300 leading-relaxed max-w-xl">
-              Open a ticket when you need the IT team. Ask IT can guide a basic fix, and it sets the category and priority if the ticket comes from the chat.
-            </p>
-            <div className="flex flex-col min-[380px]:flex-row gap-2.5 sm:gap-3 pt-0.5 w-full">
-              <Link
-                href={ctaHref}
-                className="inline-flex w-full min-[380px]:w-auto min-h-11 items-center justify-center gap-2 bg-emerald-600 hover:bg-emerald-500 text-white px-5 sm:px-6 py-2.5 sm:py-3 rounded-lg text-sm sm:text-base font-semibold shadow-lg shadow-emerald-900/25 transition-colors duration-200 focus:outline-none focus:ring-2 focus:ring-emerald-500 focus:ring-offset-2 focus:ring-offset-gray-900"
-              >
-                <span>{ctaLabel}</span>
-                <svg className="w-4 h-4 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 5l7 7-7 7" />
-                </svg>
-              </Link>
-              <a
-                href="#ask-it"
-                className="inline-flex w-full min-[380px]:w-auto min-h-11 items-center justify-center gap-2 border border-emerald-500/40 hover:border-emerald-400 hover:bg-emerald-500/10 text-emerald-100 px-5 sm:px-6 py-2.5 sm:py-3 rounded-lg text-sm sm:text-base font-medium transition-colors duration-200 focus:outline-none focus:ring-2 focus:ring-emerald-500 focus:ring-offset-2 focus:ring-offset-gray-900"
-              >
-                Ask IT
+              <p className="text-sm sm:text-lg text-gray-300 leading-relaxed max-w-xl">
+                Open a ticket when you need the IT team. Ask IT can guide a basic fix, and it sets the category and priority if the ticket comes from the chat.
+              </p>
+              <div className="flex flex-col min-[380px]:flex-row gap-2.5 sm:gap-3 pt-0.5 w-full">
+                <Link
+                  href={ctaHref}
+                  className="inline-flex w-full min-[380px]:w-auto min-h-11 items-center justify-center gap-2 bg-emerald-600 hover:bg-emerald-500 text-white px-5 sm:px-6 py-2.5 sm:py-3 rounded-lg text-sm sm:text-base font-semibold shadow-lg shadow-emerald-900/25 transition-colors duration-200 focus:outline-none focus:ring-2 focus:ring-emerald-500 focus:ring-offset-2 focus:ring-offset-gray-900"
+                >
+                  <span>{ctaLabel}</span>
+                  <svg className="w-4 h-4 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 5l7 7-7 7" />
+                  </svg>
+                </Link>
+                <a
+                  href="#ask-it"
+                  className="inline-flex w-full min-[380px]:w-auto min-h-11 items-center justify-center gap-2 border border-emerald-500/40 hover:border-emerald-400 hover:bg-emerald-500/10 text-emerald-100 px-5 sm:px-6 py-2.5 sm:py-3 rounded-lg text-sm sm:text-base font-medium transition-colors duration-200 focus:outline-none focus:ring-2 focus:ring-emerald-500 focus:ring-offset-2 focus:ring-offset-gray-900"
+                >
+                  Ask IT
+                </a>
+              </div>
+              <a href="#tech-news" className="inline-flex text-sm font-medium text-gray-400 hover:text-white transition-colors">
+                Browse tech news
               </a>
             </div>
-            <a href="#tech-news" className="inline-flex text-sm font-medium text-gray-400 hover:text-white transition-colors">
-              Browse tech news
-            </a>
-          </div>
 
-          <div className="hidden lg:block text-right pb-1 shrink-0">
-            <p className="text-sm text-gray-500">Live feed</p>
-            <p className="text-2xl font-semibold text-white tabular-nums">
-              {news.length}
-              <span className="text-base font-normal text-gray-400 ml-1.5">stories</span>
-            </p>
+            <div className="hidden lg:block text-right pb-1 shrink-0">
+              <p className="text-sm text-gray-500">Live feed</p>
+              <p className="text-2xl font-semibold text-white tabular-nums">
+                {news.length}
+                <span className="text-base font-normal text-gray-400 ml-1.5">stories</span>
+              </p>
+            </div>
           </div>
-        </div>
+        )}
 
         {/* News strip header */}
         <div id="tech-news" className="flex items-start sm:items-center justify-between gap-2 sm:gap-3 mb-3 sm:mb-4 scroll-mt-20 min-w-0">
@@ -335,24 +372,31 @@ const TechNewsSection = ({ ctaHref = '/auth', ctaLabel = 'Get Started' }) => {
               Latest trends and tools shaping IT
             </p>
           </div>
-          <button
-            type="button"
-            onClick={toggleAutoScroll}
-            className="shrink-0 inline-flex items-center justify-center gap-2 min-h-9 min-w-9 sm:min-w-0 px-2.5 sm:px-3 py-1.5 rounded-lg border border-gray-700/80 bg-gray-900/60 text-xs sm:text-sm text-gray-300 hover:border-emerald-500/40 hover:text-emerald-300 transition-colors"
-            aria-pressed={isAutoScrolling}
-            aria-label={isAutoScrolling ? 'Pause auto-scroll' : 'Resume auto-scroll'}
-          >
-            {isAutoScrolling ? (
-              <svg className="w-3.5 h-3.5" fill="currentColor" viewBox="0 0 24 24" aria-hidden>
-                <path d="M6 4h4v16H6V4zm8 0h4v16h-4V4z" />
-              </svg>
-            ) : (
-              <svg className="w-3.5 h-3.5" fill="currentColor" viewBox="0 0 24 24" aria-hidden>
-                <path d="M8 5v14l11-7L8 5z" />
-              </svg>
+          <div className="flex items-center gap-2 shrink-0">
+            {!showHero && (
+              <span className="hidden sm:inline-flex items-center rounded-full border border-gray-700/80 bg-gray-900/70 px-2.5 py-1 text-xs font-medium text-gray-300 tabular-nums">
+                {news.length} stories
+              </span>
             )}
-            <span className="hidden sm:inline">{isAutoScrolling ? 'Pause' : 'Play'}</span>
-          </button>
+            <button
+              type="button"
+              onClick={toggleAutoScroll}
+              className="shrink-0 inline-flex items-center justify-center gap-2 min-h-9 min-w-9 sm:min-w-0 px-2.5 sm:px-3 py-1.5 rounded-full border border-gray-700/80 bg-gray-900/60 text-xs sm:text-sm text-gray-300 hover:border-emerald-500/40 hover:text-emerald-300 transition-colors"
+              aria-pressed={isAutoScrolling}
+              aria-label={isAutoScrolling ? 'Pause auto-scroll' : 'Resume auto-scroll'}
+            >
+              {isAutoScrolling ? (
+                <svg className="w-3.5 h-3.5" fill="currentColor" viewBox="0 0 24 24" aria-hidden>
+                  <path d="M6 4h4v16H6V4zm8 0h4v16h-4V4z" />
+                </svg>
+              ) : (
+                <svg className="w-3.5 h-3.5" fill="currentColor" viewBox="0 0 24 24" aria-hidden>
+                  <path d="M8 5v14l11-7L8 5z" />
+                </svg>
+              )}
+              <span className="hidden sm:inline">{isAutoScrolling ? 'Pause' : 'Play'}</span>
+            </button>
+          </div>
         </div>
 
         {/* Carousel */}

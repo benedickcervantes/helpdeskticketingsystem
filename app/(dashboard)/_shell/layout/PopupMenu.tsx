@@ -88,7 +88,7 @@ const PopupMenu = ({ isOpen, onClose }) => {
       {/* Popup Menu */}
       <div 
         ref={popupRef}
-        className="fixed top-16 left-4 right-4 bg-app-surface/98 backdrop-blur-xl rounded-2xl shadow-2xl border border-app-subtle z-[9999] transform transition-all duration-300 ease-out overflow-hidden max-h-[calc(100vh-5rem)]"
+        className="fixed top-16 left-4 right-4 bg-app-surface/98 backdrop-blur-xl rounded-2xl shadow-2xl border border-app-subtle z-[9999] transform transition-all duration-300 ease-out overflow-hidden max-h-[calc(100dvh-5rem)]"
       >
         {/* Accent wash */}
         <div className="absolute inset-0 bg-app-primary-soft rounded-2xl"></div>

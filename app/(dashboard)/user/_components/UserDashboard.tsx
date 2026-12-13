@@ -1,11 +1,11 @@
 // @ts-nocheck
 'use client';
 
-import { useState, useEffect, useCallback, Suspense } from 'react';
+import { useState, useEffect, useCallback, useRef, Suspense } from 'react';
 import { useSearchParams } from 'next/navigation';
 import dynamic from 'next/dynamic';
 import { useAuth } from '@/contexts/AuthContext';
-import { api } from '@/lib/api/client';
+import { fetchTicketStats } from '@/lib/api/tickets';
 import { subscribeTicketEvents } from '@/lib/realtime/socketClient';
 import {
   StatsGridSkeleton,
@@ -81,14 +81,14 @@ const UserDashboard = () => {
     setShowAskNudge(!seen);
   }, [currentUser?.uid]);
 
-  const dismissAskNudge = () => {
+  const dismissAskNudge = useCallback(() => {
     setShowAskNudge(false);
     if (currentUser?.uid) window.localStorage.setItem(`ask-it-invite:${currentUser.uid}`, '1');
-  };
+  }, [currentUser?.uid]);
 
   useEffect(() => {
     if (askOpen) dismissAskNudge();
-  }, [askOpen, currentUser?.uid]);
+  }, [askOpen, dismissAskNudge]);
 
   useEffect(() => {
     if (ticketParam) {
@@ -108,21 +108,17 @@ const UserDashboard = () => {
   const loadStats = useCallback(async () => {
     if (!currentUser) return;
     try {
-      const tickets = await api.get('/api/v1/tickets') || [];
-      const myId = currentUser.uid;
-      setAllTicketsStats({
-        total: tickets.length,
-        open: tickets.filter((t) => t.status === 'open').length,
-        inProgress: tickets.filter((t) => t.status === 'in-progress').length,
-        resolved: tickets.filter((t) => t.status === 'resolved').length,
+      const stats = await fetchTicketStats();
+      if (!stats) return;
+      // "In progress" covers tickets parked while waiting on this user's reply too.
+      const toCounters = (counts) => ({
+        total: counts.total,
+        open: counts.byStatus.open,
+        inProgress: counts.byStatus['in-progress'] + counts.byStatus['waiting-on-requester'],
+        resolved: counts.byStatus.resolved,
       });
-      const mine = tickets.filter((t) => t.createdBy === myId);
-      setMyTicketsStats({
-        total: mine.length,
-        open: mine.filter((t) => t.status === 'open').length,
-        inProgress: mine.filter((t) => t.status === 'in-progress').length,
-        resolved: mine.filter((t) => t.status === 'resolved').length,
-      });
+      setAllTicketsStats(toCounters(stats));
+      setMyTicketsStats(toCounters(stats.mine));
     } catch (err) {
       console.error('Failed to load user dashboard stats', err);
     } finally {
@@ -130,10 +126,22 @@ const UserDashboard = () => {
     }
   }, [currentUser]);
 
+  const refreshTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+
   useEffect(() => {
     loadStats();
-    const unsub = subscribeTicketEvents(() => loadStats(), () => loadStats());
-    return () => unsub();
+    const scheduleRefresh = () => {
+      if (refreshTimerRef.current) clearTimeout(refreshTimerRef.current);
+      refreshTimerRef.current = setTimeout(() => {
+        refreshTimerRef.current = null;
+        void loadStats();
+      }, 300);
+    };
+    const unsub = subscribeTicketEvents(scheduleRefresh, scheduleRefresh);
+    return () => {
+      if (refreshTimerRef.current) clearTimeout(refreshTimerRef.current);
+      unsub();
+    };
   }, [loadStats]);
 
   const firstName = userProfile?.name?.split(' ')[0] || 'there';
@@ -141,7 +149,8 @@ const UserDashboard = () => {
   const myActive = myTicketsStats.open + myTicketsStats.inProgress;
 
   return (
-    <div className="w-full max-w-7xl mx-auto px-3 sm:px-4 lg:px-6 xl:px-8">
+    <div className="w-full max-w-7xl mx-auto px-3 sm:px-4 lg:px-6 xl:px-8 pb-36 sm:pb-24">
+      {/* Keep the last cards and buttons scrollable above the floating Ask IT button. */}
       {/* Page Title and Description - FINE-TUNED SPACING FROM HEADER */}
       <div className="pt-4 sm:pt-6 pb-4 sm:pb-6">
         <h1 className="text-xl sm:text-2xl lg:text-3xl font-bold text-app">Support Hub</h1>
@@ -276,7 +285,7 @@ const UserDashboard = () => {
                   <button
                     type="button"
                     onClick={() => goToTickets('my')}
-                    className="text-xs sm:text-sm text-app-primary hover:opacity-80 font-medium transition-colors"
+                    className="-my-2 py-2 pl-2 text-xs sm:text-sm text-app-primary hover:opacity-80 font-medium transition-colors"
                   >
                     See all
                   </button>
@@ -300,7 +309,7 @@ const UserDashboard = () => {
                     {
                       label: 'Open',
                       value: myTicketsStats.open,
-                      accent: 'text-rose-300',
+                      accent: 'text-status-open',
                       bar: 'bg-rose-500',
                       iconBg: 'bg-rose-500/20',
                       iconColor: 'text-rose-400',
@@ -314,7 +323,7 @@ const UserDashboard = () => {
                     {
                       label: 'In progress',
                       value: myTicketsStats.inProgress,
-                      accent: 'text-amber-300',
+                      accent: 'text-status-progress',
                       bar: 'bg-amber-500',
                       iconBg: 'bg-amber-500/20',
                       iconColor: 'text-amber-400',
@@ -371,7 +380,7 @@ const UserDashboard = () => {
                   <button
                     type="button"
                     onClick={() => goToTickets('all')}
-                    className="text-xs sm:text-sm text-app-muted hover:text-app-primary font-medium transition-colors"
+                    className="-my-2 py-2 pl-2 text-xs sm:text-sm text-app-muted hover:text-app-primary font-medium transition-colors"
                   >
                     Browse all
                   </button>
@@ -394,7 +403,7 @@ const UserDashboard = () => {
                     {
                       label: 'Open',
                       value: allTicketsStats.open,
-                      color: 'text-rose-300',
+                      color: 'text-status-open',
                       bar: 'bg-rose-500',
                       iconBg: 'bg-rose-500/20',
                       iconColor: 'text-rose-400',
@@ -407,7 +416,7 @@ const UserDashboard = () => {
                     {
                       label: 'In progress',
                       value: allTicketsStats.inProgress,
-                      color: 'text-amber-300',
+                      color: 'text-status-progress',
                       bar: 'bg-amber-500',
                       iconBg: 'bg-amber-500/20',
                       iconColor: 'text-amber-400',
@@ -574,7 +583,7 @@ const UserDashboard = () => {
                   type="button"
                   onClick={dismissAskNudge}
                   aria-label="Dismiss"
-                  className="absolute right-1.5 top-1.5 z-10 inline-flex h-7 w-7 items-center justify-center rounded-full text-app-muted hover:bg-app-surface-2 hover:text-app"
+                  className="absolute right-1.5 top-1.5 z-10 inline-flex h-9 w-9 items-center justify-center rounded-full text-app-muted hover:bg-app-surface-2 hover:text-app"
                 >
                   <svg className="h-3.5 w-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
                     <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />

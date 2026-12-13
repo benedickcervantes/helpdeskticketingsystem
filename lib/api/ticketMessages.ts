@@ -14,9 +14,11 @@ export async function postTicketMessage(
   ticketId: string,
   body: string,
   files: File[] = [],
+  options: { isInternal?: boolean } = {},
 ): Promise<TicketMessage> {
   const form = new FormData();
   form.append('body', body.trim());
+  if (options.isInternal) form.append('isInternal', 'true');
   files.forEach((file) => form.append('files', file));
 
   const result = await apiFetch<TicketMessage>(
